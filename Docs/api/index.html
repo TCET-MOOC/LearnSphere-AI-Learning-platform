@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LearnSphere API Reference</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #fff; }
+    nav { display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #e5e7eb; flex-wrap: wrap; }
+    nav strong { margin-right: 8px; }
+    nav button { border: 1px solid #d1d5db; background: #f9fafb; border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+    nav button[aria-pressed="true"] { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    #error { display: none; padding: 16px; color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <!-- Serve this folder over HTTP (see README.md); file:// cannot fetch the JSON documents. -->
+  <nav aria-label="Service">
+    <strong>LearnSphere API</strong>
+    <button type="button" data-spec="openapi-backend.json">Backend (8080)</button>
+    <button type="button" data-spec="openapi-payments.json">Payments (8081)</button>
+  </nav>
+  <p id="error"></p>
+  <div id="redoc"></div>
+  <script src="https://cdn.jsdelivr.net/npm/redoc@2.1.5/bundles/redoc.standalone.js"></script>
+  <script>
+    const buttons = document.querySelectorAll('nav button');
+    const error = document.getElementById('error');
+    function show(spec) {
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.spec === spec)));
+      history.replaceState(null, '', '#' + spec.replace('.json', ''));
+      error.style.display = 'none';
+      Redoc.init(spec, { hideDownloadButton: false, expandResponses: '200,201', sortTagsAlphabetically: false },
+        document.getElementById('redoc'), err => {
+          if (err) {
+            error.textContent = 'Could not load ' + spec + '. Serve this folder over HTTP (python -m http.server) and reload.';
+            error.style.display = 'block';
+          }
+        });
+    }
+    buttons.forEach(b => b.addEventListener('click', () => show(b.dataset.spec)));
+    show(location.hash === '#openapi-payments' ? 'openapi-payments.json' : 'openapi-backend.json');
+  </script>
+</body>
+</html>

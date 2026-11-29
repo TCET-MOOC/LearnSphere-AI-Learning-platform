@@ -94,6 +94,18 @@ jobs:
       - name: Build and test payments service
         run: ./mvnw -B test
 
+      # PaymentsOpenApiDocumentTests writes target/openapi.json while the suite runs.
+      - name: Verify payments OpenAPI document
+        run: test -s target/openapi.json
+
+      - name: Upload payments OpenAPI document
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-document-payments
+          path: learnsphere-payments-service/target/openapi.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload payments test reports
         if: always()
         uses: actions/upload-artifact@v4

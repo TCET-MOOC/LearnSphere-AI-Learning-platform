@@ -44,6 +44,8 @@ public class SecurityConfig {
                         // W8-08: guarded by MetricsTokenFilter (scrape token), not by a user JWT.
                         .requestMatchers("/actuator/prometheus").permitAll()
                         .requestMatchers("/api/payments/webhook/**", "/api/payments/webhook").permitAll()
+                        // OpenAPI document and Swagger UI (both disabled in the prod profile).
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
