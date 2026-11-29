@@ -11,6 +11,11 @@ import java.util.Optional;
 @Repository
 public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
+    /** W8-07: student enrolments in LIVE courses: {userId, courseId, enrolledAt}. One statement. */
+    @Query("select e.userId, e.course.id, e.enrolledAt from Enrollment e "
+            + "where e.role = 'STUDENT' and e.course.status = com.MOOC.OnlineLearningPlatfrom.Entity.Course.Status.LIVE")
+    List<Object[]> liveStudentEnrolments();
+
     /** W8-06: student enrolments per LIVE course: {courseId, total, since}. One statement. */
     @Query("select e.course.id, count(e), sum(case when e.enrolledAt >= :since then 1 else 0 end) "
             + "from Enrollment e where e.course.status = com.MOOC.OnlineLearningPlatfrom.Entity.Course.Status.LIVE "

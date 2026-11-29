@@ -25,11 +25,13 @@ public class ReportsServiceImpl implements ReportsService {
     private final PaymentRepository paymentRepository;
     private final CertificateRepository certificateRepository;
     private final FlaggedContentRepository flaggedContentRepository;
+    private final com.MOOC.OnlineLearningPlatfrom.Service.LearningAnalyticsService learningAnalyticsService;
 
     public ReportsServiceImpl(UserAccountRepository userAccountRepository, RoleRepository roleRepository,
                                UserRoleRepository userRoleRepository, CourseRepository courseRepository,
                                PaymentRepository paymentRepository, CertificateRepository certificateRepository,
-                               FlaggedContentRepository flaggedContentRepository) {
+                               FlaggedContentRepository flaggedContentRepository,
+                               com.MOOC.OnlineLearningPlatfrom.Service.LearningAnalyticsService learningAnalyticsService) {
         this.userAccountRepository = userAccountRepository;
         this.roleRepository = roleRepository;
         this.userRoleRepository = userRoleRepository;
@@ -37,6 +39,7 @@ public class ReportsServiceImpl implements ReportsService {
         this.paymentRepository = paymentRepository;
         this.certificateRepository = certificateRepository;
         this.flaggedContentRepository = flaggedContentRepository;
+        this.learningAnalyticsService = learningAnalyticsService;
     }
 
     @Override
@@ -67,6 +70,7 @@ public class ReportsServiceImpl implements ReportsService {
         long flaggedPending = flaggedContentRepository.countByStatus(FlaggedContent.Status.PENDING);
 
         return new ReportsSummaryDto(totalUsers, usersByRole, totalCourses, coursesByStatus,
-                totalRevenue, totalCertificates, flaggedPending);
+                totalRevenue, totalCertificates, flaggedPending)
+                .withAnalytics(learningAnalyticsService.analytics());
     }
 }

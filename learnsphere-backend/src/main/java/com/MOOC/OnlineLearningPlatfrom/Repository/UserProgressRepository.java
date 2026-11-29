@@ -12,6 +12,11 @@ import java.util.Optional;
 @Repository
 public interface UserProgressRepository extends JpaRepository<UserProgress, Long> {
 
+    /** W8-07: completed canonical content items per learner and course: {userId, courseId, count}. */
+    @Query("select p.userId, m.course.id, count(p) from UserProgress p join p.content c join c.module m "
+            + "where p.completedAt is not null group by p.userId, m.course.id")
+    List<Object[]> completedItemsByLearnerAndCourse();
+
     /** W8-06: lesson completions per course since a time: {courseId, count}. One statement. */
     @Query("select m.course.id, count(p) from UserProgress p join p.content c join c.module m "
             + "where p.completedAt >= :since group by m.course.id")

@@ -324,7 +324,9 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | GET | `/api/admin/payouts` | admin | Harden |  |
 | POST | `/api/admin/payouts/{teacherId}/pay` | admin | Harden |  |
 | POST | `/api/admin/payouts/process-all` | admin | Harden | no lock; DB-only settlement |
-| GET | `/api/admin/reports/summary` | admin | Harden |  |
+| GET | `/api/admin/reports/summary` | admin | Live (W8-07) | Users/courses/revenue/certificates/flagged plus `monthlyRevenue` (12 months, SUCCESS payments by `paidAt`), `enrolments`, `completedEnrolments`, `completionRate` (complete = every content item complete, W3-05 rule), `atRiskLearners`, `coursePerformance` (top 50 by enrolments: enrolments, completed, completion %, ledger revenue); `private, no-store` |
+| GET | `/api/admin/reports/export/{report}.csv` | admin | New (W8-07) | `report` = `revenue` / `courses` / `at-risk` (else 404). Server-generated from the ledger and canonical progress; formula-injection safe (cells starting `= + - @` are prefixed `'` and quoted); `Content-Disposition: attachment`; `private, no-store`. At-risk = LIVE-course student enrolled ≥ 14 days, not complete, < 40 % of items complete |
+| GET | `/api/admin/reports/export/summary.pdf` | admin | New (W8-07) | Summary, 12-month revenue and top-20 course performance as PDF (OpenPDF); figures only, no learner names; `private, no-store` |
 | GET | `/api/admin/revenue` | admin | Harden |  |
 | POST | `/api/payments/checkout` | self | Retire | Simulated rail; retire (A-06; AUD-06) |
 | GET | `/api/payments/history` | self | Harden | Ledger truth: no fabricated `SUCCESS` rows; retain pending/failed; normalise status and amount unit; `private, no-store` (AUD-02; W6-06; NFR-03) |

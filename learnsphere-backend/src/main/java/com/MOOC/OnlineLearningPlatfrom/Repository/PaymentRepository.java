@@ -10,6 +10,17 @@ import java.util.Optional;
 
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
+
+    /** W8-07: SUCCESS ledger by month since a date: {year, month, sum, count}. */
+    @org.springframework.data.jpa.repository.Query("select extract(year from p.paidAt), extract(month from p.paidAt), sum(p.amount), count(p) "
+            + "from Payment p where p.status = com.MOOC.OnlineLearningPlatfrom.Entity.Payment.Status.SUCCESS and p.paidAt >= :since "
+            + "group by extract(year from p.paidAt), extract(month from p.paidAt)")
+    java.util.List<Object[]> successfulRevenueByMonth(@org.springframework.data.repository.query.Param("since") java.time.LocalDateTime since);
+
+    /** W8-07: SUCCESS ledger per course: {courseId, sum}. */
+    @org.springframework.data.jpa.repository.Query("select p.course.id, sum(p.amount) from Payment p "
+            + "where p.status = com.MOOC.OnlineLearningPlatfrom.Entity.Payment.Status.SUCCESS and p.course is not null group by p.course.id")
+    java.util.List<Object[]> successfulRevenueByCourse();
     List<Payment> findByUser_UserIdOrderByCreatedAtDesc(Long userId);
     /** Latest ledger rows for one account, newest first (admin Inspect, W7-12). */
     List<Payment> findTop10ByUser_UserIdOrderByCreatedAtDescIdDesc(Long userId);
