@@ -124,6 +124,7 @@ public class PublicCacheServiceImpl implements PublicCacheService {
     public void invalidateCourse(Long courseId) {
         if (courseId != null) {
             courseDetailCache.invalidate(courseId);
+            outlineCache.invalidate(courseId);
             bumpGeneration("course:" + courseId);
         }
         catalogueCache.invalidateAll();
@@ -135,6 +136,7 @@ public class PublicCacheServiceImpl implements PublicCacheService {
     @Override
     public void invalidateAllCourses() {
         courseDetailCache.invalidateAll();
+        outlineCache.invalidateAll();
         catalogueCache.invalidateAll();
         departmentCoursesCache.invalidateAll();
         bumpGeneration("catalogue");
@@ -159,6 +161,19 @@ public class PublicCacheServiceImpl implements PublicCacheService {
             bumpGeneration("department_courses:" + departmentId);
         }
         bumpGeneration("departments");
+    }
+
+    private final Cache<Long, com.MOOC.OnlineLearningPlatfrom.Service.CourseOutlineService.Outline> outlineCache = Caffeine.newBuilder()
+            .expireAfterWrite(60, TimeUnit.SECONDS)
+            .maximumSize(1000)
+            .build();
+
+    @Override
+    public CacheResult<com.MOOC.OnlineLearningPlatfrom.Service.CourseOutlineService.Outline> getCourseOutline(
+            Long courseId, Supplier<com.MOOC.OnlineLearningPlatfrom.Service.CourseOutlineService.Outline> loader) {
+        com.MOOC.OnlineLearningPlatfrom.Service.CourseOutlineService.Outline data = outlineCache.get(courseId, k -> loader.get());
+        return new CacheResult<>(data, "\"outline-" + courseId + "-g" + getGeneration("course:" + courseId)
+                + "-" + Integer.toHexString(data.hashCode()) + "\"");
     }
 
     private final Cache<Integer, List<com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto>> trendingCache = Caffeine.newBuilder()
