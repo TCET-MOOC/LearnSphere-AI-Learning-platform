@@ -11,6 +11,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -55,5 +56,27 @@ class NvidiaNimServiceLoggingTest {
                 .hasMessageContaining("400");
 
         assertThat(output.getOut()).contains("400").doesNotContain(SECRET);
+    }
+
+    /** W8-02: the per-call timeout is honoured, so a stalled upstream cannot hold a request. */
+    @Test
+    void perCallTimeoutIsHonoured() {
+        server.createContext("/slow/chat/completions", exchange -> {
+            try {
+                Thread.sleep(3_000);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        NvidiaNimService nim = new NvidiaNimService("test-key",
+                "http://127.0.0.1:" + server.getAddress().getPort() + "/slow", "test-model", new ObjectMapper());
+
+        long started = System.nanoTime();
+        assertThatThrownBy(() -> nim.callChatCompletion(
+                List.of(Map.of("role", "user", "content", "Lecture " + SECRET)), 0.2, 64, Duration.ofMillis(300)))
+                .satisfies(e -> assertThat(String.valueOf(e.getMessage())).doesNotContain(SECRET));
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(2));
     }
 }

@@ -4,13 +4,12 @@ import com.MOOC.OnlineLearningPlatfrom.Entity.Test;
 import com.MOOC.OnlineLearningPlatfrom.Security.CustomUserDetails;
 import com.MOOC.OnlineLearningPlatfrom.Security.OwnershipService;
 import com.MOOC.OnlineLearningPlatfrom.Service.AiQuizGenerationService;
+import com.MOOC.OnlineLearningPlatfrom.Service.AiTranscriptSummaryService;
 import com.MOOC.OnlineLearningPlatfrom.Service.NvidiaNimService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.*;
 
 @RestController
 @RequestMapping("/api/ai")
@@ -19,6 +18,7 @@ public class AiController {
     private final NvidiaNimService nvidiaNimService;
     private final AiQuizGenerationService aiQuizGenerationService;
     private final OwnershipService ownershipService;
+    private final AiTranscriptSummaryService aiTranscriptSummaryService;
 
     public record QuestionExtractionRequest(String transcript, Integer count, Long testId) {}
     public record SummarizeRequest(String transcript, String language) {}
@@ -26,10 +26,12 @@ public class AiController {
 
     public AiController(NvidiaNimService nvidiaNimService,
                         AiQuizGenerationService aiQuizGenerationService,
-                        OwnershipService ownershipService) {
+                        OwnershipService ownershipService,
+                        AiTranscriptSummaryService aiTranscriptSummaryService) {
         this.nvidiaNimService = nvidiaNimService;
         this.aiQuizGenerationService = aiQuizGenerationService;
         this.ownershipService = ownershipService;
+        this.aiTranscriptSummaryService = aiTranscriptSummaryService;
     }
 
     @GetMapping("/status")
@@ -54,35 +56,9 @@ public class AiController {
         return ResponseEntity.status(result.saved() ? HttpStatus.CREATED : HttpStatus.OK).body(result);
     }
 
+    /** W8-02: any signed-in user (SecurityConfig); bounded, timed out, retried once, no invented content. */
     @PostMapping("/summarize-transcript")
-    public ResponseEntity<?> summarizeTranscript(@RequestBody SummarizeRequest request) {
-        String content = request.transcript() != null ? request.transcript() : "";
-        String lang = request.language() != null ? request.language() : "English";
-
-        if (content.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Transcript content cannot be empty."));
-        }
-
-        if (nvidiaNimService.isConfigured()) {
-            try {
-                Map<String, Object> summary = nvidiaNimService.summarizeTranscript(content, lang);
-                return ResponseEntity.ok(summary);
-            } catch (Exception ignored) {}
-        }
-
-        Map<String, Object> fallback = Map.of(
-            "summaryParagraph", "Comprehensive academic lecture breakdown covering core principles, step-by-step mathematical formulations, and engineering implementations.",
-            "keyTakeaways", List.of(
-                "Core theoretical concepts and foundations defined",
-                "Asymptotic complexity and performance considerations evaluated",
-                "Practical engineering application patterns demonstrated"
-            ),
-            "formulaAndCode", List.of(
-                "T(V, E) = O((V + E) \\log V)",
-                "distance[v] = \\min(distance[v], distance[u] + weight(u, v))"
-            )
-        );
-
-        return ResponseEntity.ok(fallback);
+    public ResponseEntity<AiTranscriptSummaryService.Summary> summarizeTranscript(@RequestBody SummarizeRequest request) {
+        return ResponseEntity.ok(aiTranscriptSummaryService.summarize(request.transcript(), request.language()));
     }
 }

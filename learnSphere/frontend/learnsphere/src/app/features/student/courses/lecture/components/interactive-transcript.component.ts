@@ -30,6 +30,15 @@ import {
   Languages
 } from 'lucide-angular';
 import { ApiService } from '@core/services/api.service';
+import { TRANSCRIPT_AI } from '@core/content/transcript-ai.content';
+
+/** `POST /ai/summarize-transcript` response (W8-02). */
+interface TranscriptSummaryResponse {
+  available: boolean;
+  summaryParagraph: string | null;
+  keyTakeaways: string[];
+  formulaAndCode: string[];
+}
 
 export interface TranscriptLine {
   id: number;
@@ -75,6 +84,9 @@ export class InteractiveTranscriptComponent implements OnChanges {
   activeView: 'transcript' | 'summary' | 'notes' = 'transcript';
   copied = false;
   loadingAi = false;
+  /** W8-02: the server said AI is unavailable (or the request failed); nothing is invented. */
+  aiUnavailable = false;
+  readonly aiUnavailableText = TRANSCRIPT_AI.unavailable;
 
   availableLanguages: LanguageOption[] = [
     { code: 'en', label: 'English', nativeLabel: 'English (US)' },
@@ -312,93 +324,56 @@ export class InteractiveTranscriptComponent implements OnChanges {
 
   summarizeTranscript(asModal = false): void {
     this.showAiMenu = false;
-    this.loadingAi = true;
     this.activeView = 'summary';
-    const fullTranscript = this.transcriptLines.map(l => l.text).join(' ');
-
-    this.apiService.post<any>('/ai/summarize-transcript', {
-      transcript: fullTranscript || this.videoTitle,
-      language: this.currentLanguageLabel
-    }).subscribe({
-      next: (res) => {
-        if (res.keyTakeaways && res.keyTakeaways.length > 0) {
-          this.summaryPoints = res.keyTakeaways;
-        } else if (res.summaryParagraph) {
-          this.summaryPoints = [res.summaryParagraph];
-        }
-        this.loadingAi = false;
-        if (asModal) this.showSummaryModal = true;
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.summaryPoints = [
-          'Empirical Risk Minimization: Supervised models learn parameters theta by minimizing loss over labeled training instances.',
-          'Scaled Dot-Product Attention: Attention(Q,K,V) = softmax(QK^T / sqrt(d_k))V provides dynamic token relevance weighting.',
-          'Optimization & Generalization: Gradient descent updates weights with learning rate alpha, while L2 regularization controls variance.'
-        ];
-        this.loadingAi = false;
-        if (asModal) this.showSummaryModal = true;
-        this.cdr.markForCheck();
-      }
+    this.requestSummary((res) => {
+      this.summaryPoints = res.keyTakeaways.length > 0 ? res.keyTakeaways
+        : res.summaryParagraph ? [res.summaryParagraph] : [];
+      if (asModal) this.showSummaryModal = true;
     });
   }
 
   generateNotes(asModal = false): void {
     this.showAiMenu = false;
-    this.loadingAi = true;
     this.activeView = 'notes';
-    const fullTranscript = this.transcriptLines.map(l => l.text).join(' ');
+    this.requestSummary((res) => {
+      // W8-02: notes come only from the server; nothing is filled in locally.
+      this.extractedNotes = {
+        title: this.videoTitle || 'Lecture Study Notes',
+        keyDefinitions: res.keyTakeaways,
+        formulas: res.formulaAndCode,
+        codeSnippets: [],
+        coreConcepts: res.keyTakeaways
+      };
+      if (asModal) this.showNotesDrawer = true;
+    });
+  }
 
-    this.apiService.post<any>('/ai/summarize-transcript', {
+  /** W8-02: one call to `/ai/summarize-transcript`; `available: false` or an error shows the unavailable state. */
+  private requestSummary(apply: (res: TranscriptSummaryResponse) => void): void {
+    this.loadingAi = true;
+    this.aiUnavailable = false;
+    const fullTranscript = this.transcriptLines.map(l => l.text).join(' ');
+    const unavailable = () => {
+      this.aiUnavailable = true;
+      apply({ available: false, summaryParagraph: null, keyTakeaways: [], formulaAndCode: [] });
+    };
+    const done = () => {
+      this.loadingAi = false;
+      this.cdr.markForCheck();
+    };
+
+    this.apiService.post<TranscriptSummaryResponse>('/ai/summarize-transcript', {
       transcript: fullTranscript || this.videoTitle,
       language: this.currentLanguageLabel
     }).subscribe({
       next: (res) => {
-        this.extractedNotes = {
-          title: this.videoTitle || 'Lecture Study Notes',
-          keyDefinitions: [
-            'Supervised Learning: Parameter optimization over paired inputs and labels (x_i, y_i).',
-            'Attention Mechanism: Soft addressing mechanism projecting Query, Key, and Value vectors.'
-          ],
-          formulas: (res.formulaAndCode && res.formulaAndCode.length > 0) ? res.formulaAndCode : [
-            'L(theta) = 1/N * sum(loss(f(x_i; theta), y_i)) + lambda * ||theta||^2',
-            'Attention(Q, K, V) = softmax((Q * K^T) / sqrt(d_k)) * V'
-          ],
-          codeSnippets: [
-            `import torch\nimport torch.nn.functional as F\n\ndef scaled_dot_product_attention(Q, K, V):\n    d_k = Q.size(-1)\n    scores = torch.matmul(Q, K.transpose(-2, -1)) / (d_k ** 0.5)\n    attention_weights = F.softmax(scores, dim=-1)\n    return torch.matmul(attention_weights, V)`
-          ],
-          coreConcepts: res.keyTakeaways || [
-            'Gradient chain rule propagation via Jacobian matrices.',
-            'Variance reduction via weight decay regularization.'
-          ]
-        };
-        this.loadingAi = false;
-        if (asModal) this.showNotesDrawer = true;
-        this.cdr.markForCheck();
+        if (res.available) apply(res);
+        else unavailable();
+        done();
       },
       error: () => {
-        this.extractedNotes = {
-          title: this.videoTitle || 'Lecture Key Takeaways',
-          keyDefinitions: [
-            'Supervised Learning: Parameter optimization over paired inputs and labels (x_i, y_i).',
-            'Attention Mechanism: Soft addressing mechanism projecting Query, Key, and Value vectors.'
-          ],
-          formulas: [
-            'L(theta) = 1/N * sum(loss(f(x_i; theta), y_i)) + lambda * ||theta||^2',
-            'Attention(Q, K, V) = softmax((Q * K^T) / sqrt(d_k)) * V',
-            'theta_{t+1} = theta_t - alpha * grad_theta(L(theta))'
-          ],
-          codeSnippets: [
-            `import torch\nimport torch.nn.functional as F\n\ndef scaled_dot_product_attention(Q, K, V):\n    d_k = Q.size(-1)\n    scores = torch.matmul(Q, K.transpose(-2, -1)) / (d_k ** 0.5)\n    attention_weights = F.softmax(scores, dim=-1)\n    return torch.matmul(attention_weights, V)`
-          ],
-          coreConcepts: [
-            'Gradient chain rule propagation via Jacobian matrices.',
-            'Variance reduction via weight decay regularization.'
-          ]
-        };
-        this.loadingAi = false;
-        if (asModal) this.showNotesDrawer = true;
-        this.cdr.markForCheck();
+        unavailable();
+        done();
       }
     });
   }

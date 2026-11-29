@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * W8-01 (A-12; spec §6): turns a lecture transcript into MCQ candidates. Input and output are
@@ -41,8 +40,6 @@ public class AiQuizGenerationService {
     static final int MAX_EXPLANATION_CHARS = 1_000;
 
     private static final Logger log = LoggerFactory.getLogger(AiQuizGenerationService.class);
-    private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+");
-    private static final Pattern PHONE = Pattern.compile("\\+?\\d[\\d\\s().-]{7,}\\d");
 
     private final NvidiaNimService nim;
     private final QuestionRepository questionRepository;
@@ -89,7 +86,7 @@ public class AiQuizGenerationService {
 
         String raw;
         try {
-            raw = nim.callChatCompletion(buildMessages(redact(transcript), count), 0.2, 2048);
+            raw = nim.callChatCompletion(buildMessages(AiModelText.redact(transcript), count), 0.2, 2048);
         } catch (RuntimeException e) {
             logOutcome("model_error", transcript, count, 0, 0);
             return new Result(List.of(), false, false, null, 0, false);
@@ -155,23 +152,9 @@ public class AiQuizGenerationService {
                 Map.of("role", "user", "content", prompt));
     }
 
-    static String redact(String text) {
-        String out = EMAIL.matcher(text).replaceAll("[email]");
-        return PHONE.matcher(out).replaceAll("[phone]");
-    }
-
     private List<JsonNode> parseItems(String raw) {
-        if (raw == null) return List.of();
-        String cleaned = raw.trim();
-        if (cleaned.startsWith("```")) {
-            int firstNewline = cleaned.indexOf('\n');
-            cleaned = firstNewline < 0 ? "" : cleaned.substring(firstNewline + 1);
-        }
-        if (cleaned.endsWith("```")) {
-            cleaned = cleaned.substring(0, cleaned.length() - 3);
-        }
         try {
-            JsonNode root = objectMapper.readTree(cleaned.trim());
+            JsonNode root = objectMapper.readTree(AiModelText.stripCodeFences(raw));
             if (root != null && root.isObject() && root.has("questions")) root = root.get("questions");
             if (root == null || !root.isArray()) return List.of();
             List<JsonNode> items = new ArrayList<>();

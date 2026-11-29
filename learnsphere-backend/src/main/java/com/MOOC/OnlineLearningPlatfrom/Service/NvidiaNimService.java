@@ -108,6 +108,11 @@ public class NvidiaNimService {
      * Calls NVIDIA NIM chat completion with messages array.
      */
     public String callChatCompletion(List<Map<String, String>> messages, double temperature, int maxTokens) {
+        return callChatCompletion(messages, temperature, maxTokens, Duration.ofSeconds(60));
+    }
+
+    /** W8-02: same call with a per-request timeout (whole exchange, not just connect). */
+    public String callChatCompletion(List<Map<String, String>> messages, double temperature, int maxTokens, Duration timeout) {
         if (!isConfigured()) {
             throw new IllegalStateException("NVIDIA NIM API key is not configured.");
         }
@@ -128,7 +133,7 @@ public class NvidiaNimService {
                     .header("Content-Type", "application/json")
                     .header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
-                    .timeout(Duration.ofSeconds(60))
+                    .timeout(timeout)
                     .build();
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
@@ -198,46 +203,5 @@ public class NvidiaNimService {
         messages.add(userMsg);
 
         return callChatCompletion(messages, 0.3, 1024);
-    }
-
-    /**
-     * Generates multi-language lecture summary and formula/code extraction.
-     */
-    public Map<String, Object> summarizeTranscript(String transcript, String targetLanguage) {
-        String prompt = String.format("""
-            You are an AI study engine. Analyze the lecture transcript and generate a study guide in %s.
-            Return ONLY a valid JSON object with the exact schema:
-            {
-              "keyTakeaways": ["Point 1", "Point 2", "Point 3"],
-              "formulaAndCode": ["Important equation or code snippet 1", "Important equation or code snippet 2"],
-              "summaryParagraph": "A 2-3 sentence overview."
-            }
-
-            Transcript:
-            %s
-            """, targetLanguage != null ? targetLanguage : "English", transcript);
-
-        List<Map<String, String>> messages = List.of(
-            Map.of("role", "system", "content", "You are an expert AI study note extractor. Respond strictly with a JSON object matching the schema."),
-            Map.of("role", "user", "content", prompt)
-        );
-
-        String rawResponse = callChatCompletion(messages, 0.2, 1024);
-        try {
-            String cleaned = rawResponse.trim();
-            if (cleaned.startsWith("```json")) cleaned = cleaned.substring(7);
-            else if (cleaned.startsWith("```")) cleaned = cleaned.substring(3);
-            if (cleaned.endsWith("```")) cleaned = cleaned.substring(0, cleaned.length() - 3);
-            cleaned = cleaned.trim();
-
-            return objectMapper.readValue(cleaned, Map.class);
-        } catch (Exception e) {
-            log.error("Failed to parse transcript summary JSON: {}", rawResponse, e);
-            Map<String, Object> fallback = new HashMap<>();
-            fallback.put("summaryParagraph", rawResponse);
-            fallback.put("keyTakeaways", List.of("Core lecture concepts reviewed", "Key algorithmic properties analyzed", "Practical applications highlighted"));
-            fallback.put("formulaAndCode", List.of());
-            return fallback;
-        }
     }
 }

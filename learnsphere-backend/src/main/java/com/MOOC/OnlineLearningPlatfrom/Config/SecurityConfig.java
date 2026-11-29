@@ -87,6 +87,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/ai/extract-questions").hasAnyRole("TEACHER", "ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/ai/summarize-transcript").authenticated()
                         .requestMatchers("/api/chatbot/**", "/api/ai/**").permitAll()
                         .requestMatchers("/ws/**", "/ws-native/**").permitAll()
                         .requestMatchers("/internal/**").permitAll()
