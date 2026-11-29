@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * W8-06: public trending snapshot (GET is permitAll under /api/courses/**). Cached ≤ 60 s with an
- * ETag; invalidated after commit on enrolment and rating writes ({@code TrendingInvalidationListener}).
+ * ETag; invalidated after commit on enrolment and rating writes ({@code PublicReadInvalidationListener}).
  */
 @RestController
 public class TrendingController {

@@ -33,6 +33,10 @@ public class UserAccount {
     @Column(columnDefinition = "TEXT")
     private String bio;
 
+    /** W8-10/W8-12 (M-16; A-29): one-line public teacher headline, ≤ 120 characters. */
+    @Column(length = 120)
+    private String headline;
+
     @Enumerated(EnumType.STRING)
     private Status status = Status.ACTIVE;
 
@@ -71,6 +75,8 @@ public class UserAccount {
     public void setDepartment(Department department) { this.department = department; }
     public College getCollege() { return college; }
     public void setCollege(College college) { this.college = college; }
+    public String getHeadline() { return headline; }
+    public void setHeadline(String headline) { this.headline = headline; }
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
     public String getBio() { return bio; }

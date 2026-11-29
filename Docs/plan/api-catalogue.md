@@ -150,8 +150,8 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | GET | `/api/courses/{courseId}/modules` | public | Live |  |
 | POST | `/api/courses/{courseId}/modules` | teacher | Harden |  |
 | DELETE | `/api/courses/{id}` | teacher | Harden |  |
-| GET | `/api/courses/{id}` | public | Live | `LIVE` detail only; public cache + `ETag`; draft/staff view bypasses (W2-11; NFR-03) |
-| PUT | `/api/courses/{id}` | teacher | Harden | Invalidates course detail/catalogue cache after commit |
+| GET | `/api/courses/{id}` | public | Live (W8-10) | `LIVE` detail only (draft/staff view bypasses the cache). Adds overview (`subtitle`, `level`, `language`, `learningOutcomes`, `requirements`, `targetAudience`, `previewContentId`, `updatedAt`), server-computed `stats` (`enrolledCount` students, `totalVideoSeconds`, `itemCount`, `ratingAverage` null when unrated, `ratingCount`) and `instructor` (`id`, `name`, `avatarUrl`, `headline`); never e-mail, media source, storage key or answers. Public cache ≤ 60 s + `ETag`; invalidated after commit on course edit, enrolment and review writes (`PublicReadInvalidationListener`). Fixed: 500 (lazy teacher) outside a transaction |
+| PUT | `/api/courses/{id}` | teacher | Live (W8-10) | Owner/admin (`requireCourseStaff`; other → 404). Overview fields: `subtitle` ≤ 160; `level` enum (400 otherwise); `language` BCP-47 ≤ 35; each list ≤ 10 items of 1–160 chars; `previewContentId` must be a `VIDEO` of this course (explicit `null` clears). Invalidates course detail/catalogue after commit |
 | GET | `/api/courses/{id}/assignments` | enrolled | Live |  |
 | GET | `/api/courses/{id}/lectures` | enrolled | Harden | Legacy Lecture surface; player metadata/video URL requires server enrolment check (AUD-08; W3-11); migrate to content (A-05) |
 | DELETE | `/api/modules/{id}` | teacher | Harden |  |
@@ -167,7 +167,7 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | GET | `/api/teacher/courses` | teacher | Live |  |
 | POST | `/api/teacher/courses` | teacher | Live |  |
 | DELETE | `/api/teacher/courses/{id}` | teacher | Live |  |
-| PUT | `/api/teacher/courses/{id}` | teacher | Harden | ownership check missing (B7) |
+| PUT | `/api/teacher/courses/{id}` | teacher | Live (W8-10) | Alias of `PUT /api/courses/{id}` (same ownership helper and overview contract) |
 | POST | `/api/teacher/courses/{id}/bulk-lectures` | teacher | Live |  |
 | POST | `/api/teacher/courses/{id}/lectures` | teacher | Harden | legacy Lecture; migrate (A-05) |
 | DELETE | `/api/teacher/lectures/{id}` | teacher | Harden | legacy Lecture; migrate (A-05) |

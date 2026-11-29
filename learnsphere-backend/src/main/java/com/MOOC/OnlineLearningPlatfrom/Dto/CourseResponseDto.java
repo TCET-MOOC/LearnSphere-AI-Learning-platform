@@ -22,6 +22,23 @@ public class CourseResponseDto {
     private long completedLecturesCount;
     private double progressPercent;
     private boolean completed;
+    // W8-10 (A-29; spec §11): overview, server-computed stats and instructor summary (no e-mail).
+    private String subtitle;
+    private String level;
+    private String language;
+    private java.util.List<String> learningOutcomes = java.util.List.of();
+    private java.util.List<String> requirements = java.util.List.of();
+    private java.util.List<String> targetAudience = java.util.List.of();
+    private Long previewContentId;
+    private LocalDateTime updatedAt;
+    private Stats stats;
+    private Instructor instructor;
+
+    /** Derived on the server from enrollments, feedback and course_content (AC-27). */
+    public record Stats(long enrolledCount, long totalVideoSeconds, long itemCount, Double ratingAverage, long ratingCount) {}
+
+    /** Public instructor fields only (A-29): never e-mail or status. */
+    public record Instructor(Long id, String name, String avatarUrl, String headline) {}
 
     public static CourseResponseDto from(Course course, long lectureCount) {
         CourseResponseDto dto = new CourseResponseDto();
@@ -44,8 +61,37 @@ public class CourseResponseDto {
         dto.price = course.getPrice();
         dto.createdAt = course.getCreatedAt();
         dto.lectureCount = lectureCount;
+        dto.subtitle = course.getSubtitle();
+        dto.level = course.getLevel() != null ? course.getLevel().name() : null;
+        dto.language = course.getLanguage();
+        dto.learningOutcomes = course.getLearningOutcomes() != null ? course.getLearningOutcomes() : java.util.List.of();
+        dto.requirements = course.getRequirements() != null ? course.getRequirements() : java.util.List.of();
+        dto.targetAudience = course.getTargetAudience() != null ? course.getTargetAudience() : java.util.List.of();
+        dto.previewContentId = course.getPreviewContentId();
+        dto.updatedAt = course.getUpdatedAt();
+        if (course.getTeacher() != null) {
+            dto.instructor = new Instructor(course.getTeacher().getUserId(), course.getTeacher().getFullName(),
+                    course.getTeacher().getAvatarUrl(), course.getTeacher().getHeadline());
+        }
         return dto;
     }
+
+    /** W8-10: attach the server-computed stats (detail reads only). */
+    public CourseResponseDto withStats(Stats stats) {
+        this.stats = stats;
+        return this;
+    }
+
+    public String getSubtitle() { return subtitle; }
+    public String getLevel() { return level; }
+    public String getLanguage() { return language; }
+    public java.util.List<String> getLearningOutcomes() { return learningOutcomes; }
+    public java.util.List<String> getRequirements() { return requirements; }
+    public java.util.List<String> getTargetAudience() { return targetAudience; }
+    public Long getPreviewContentId() { return previewContentId; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public Stats getStats() { return stats; }
+    public Instructor getInstructor() { return instructor; }
 
     public static CourseResponseDto from(Course course, long lectureCount, long completedLecturesCount) {
         CourseResponseDto dto = from(course, lectureCount);

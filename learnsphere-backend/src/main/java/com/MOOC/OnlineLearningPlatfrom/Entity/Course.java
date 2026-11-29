@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@EntityListeners(com.MOOC.OnlineLearningPlatfrom.Service.PublicReadInvalidationListener.class)
 @Table(name = "courses")
 @Data
 @NoArgsConstructor
@@ -146,6 +147,49 @@ public class Course {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
+    // --- W8-10 (M-16; A-29): optional overview fields; empty sections are hidden, never invented. ---
+
+    @Column(length = 160)
+    private String subtitle;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Level level;
+
+    /** BCP-47 tag; defaults to "en". */
+    @Column(length = 35, nullable = false)
+    private String language;
+
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "learning_outcomes", columnDefinition = "jsonb", nullable = false)
+    private List<String> learningOutcomes;
+
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "requirements", columnDefinition = "jsonb", nullable = false)
+    private List<String> requirements;
+
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "target_audience", columnDefinition = "jsonb", nullable = false)
+    private List<String> targetAudience;
+
+    /** A VIDEO of this course playable without enrolment (W8-13). */
+    @Column(name = "preview_content_id")
+    private Long previewContentId;
+
+    /** True when a request body carried {@code previewContentId} (even as null, which clears it). */
+    @Transient
+    @JsonIgnore
+    private boolean previewContentIdProvided;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @JsonProperty("previewContentId")
+    public void setPreviewContentId(Long previewContentId) {
+        this.previewContentId = previewContentId;
+        this.previewContentIdProvided = true;
+    }
+
     @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     @JsonIgnore
@@ -164,13 +208,28 @@ public class Course {
         if (this.createdAt == null) {
             this.createdAt = LocalDateTime.now();
         }
+        if (this.updatedAt == null) this.updatedAt = this.createdAt;
+        if (this.language == null || this.language.isBlank()) this.language = "en";
+        if (this.learningOutcomes == null) this.learningOutcomes = new ArrayList<>();
+        if (this.requirements == null) this.requirements = new ArrayList<>();
+        if (this.targetAudience == null) this.targetAudience = new ArrayList<>();
         if (this.status == null) {
             this.status = Status.DRAFT;
         }
     }
 
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public enum Status {
         DRAFT, PENDING, LIVE, ARCHIVED
+    }
+
+    /** W8-10: fixed enum, no transitions (A-29). */
+    public enum Level {
+        BEGINNER, INTERMEDIATE, ADVANCED, ALL_LEVELS
     }
 }
 

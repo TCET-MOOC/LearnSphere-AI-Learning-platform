@@ -174,6 +174,7 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public CourseResponseDto getCourseById(Long id) {
         Course course = getCourseEntity(id);
         if (course.getStatus() != Course.Status.LIVE) {
@@ -191,7 +192,70 @@ public class CourseServiceImpl implements CourseService {
                 throw new ResourceNotFoundException("Course not found with id: " + id);
             }
         }
-        return CourseResponseDto.from(course, lectureRepository.countByCourse_Id(id));
+        return CourseResponseDto.from(course, lectureRepository.countByCourse_Id(id)).withStats(courseStats(id));
+    }
+
+    /** W8-10 (AC-27): server-computed course stats; a rating only when at least one exists. */
+    private CourseResponseDto.Stats courseStats(Long courseId) {
+        if (jdbcTemplate == null) return new CourseResponseDto.Stats(0, 0, 0, null, 0);
+        Long enrolled = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM enrollments WHERE course_id = ? AND role = 'STUDENT'", Long.class, courseId);
+        Map<String, Object> items = jdbcTemplate.queryForMap(
+                "SELECT count(*) AS items, coalesce(sum(CASE WHEN cc.content_type = 'VIDEO' THEN coalesce(cc.duration_seconds, 0) ELSE 0 END), 0) AS seconds "
+                        + "FROM course_content cc JOIN module m ON cc.module_id = m.module_id WHERE m.course_id = ?", courseId);
+        Map<String, Object> rating = jdbcTemplate.queryForMap(
+                "SELECT avg(rating) AS average, count(*) AS total FROM feedback WHERE course_id = ? AND rating IS NOT NULL", courseId);
+        long ratingCount = ((Number) rating.get("total")).longValue();
+        Double average = ratingCount == 0 ? null
+                : Math.round(((Number) rating.get("average")).doubleValue() * 10) / 10.0;
+        return new CourseResponseDto.Stats(enrolled == null ? 0 : enrolled,
+                ((Number) items.get("seconds")).longValue(), ((Number) items.get("items")).longValue(), average, ratingCount);
+    }
+
+    private static final java.util.regex.Pattern LANGUAGE_TAG = java.util.regex.Pattern.compile("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*");
+
+    /** W8-10 (BR-28; spec §11.3): validate and apply the optional overview fields. */
+    private void applyOverview(Course course, Course updates) {
+        if (updates.getSubtitle() != null) {
+            String subtitle = updates.getSubtitle().trim();
+            if (subtitle.length() > 160) throw new BadRequestException("subtitle is limited to 160 characters.");
+            course.setSubtitle(subtitle.isEmpty() ? null : subtitle);
+        }
+        if (updates.getLevel() != null) course.setLevel(updates.getLevel());
+        if (updates.getLanguage() != null) {
+            String language = updates.getLanguage().trim();
+            if (language.length() > 35 || !LANGUAGE_TAG.matcher(language).matches()) {
+                throw new BadRequestException("language must be a BCP-47 tag such as en or en-IN.");
+            }
+            course.setLanguage(language);
+        }
+        if (updates.getLearningOutcomes() != null) course.setLearningOutcomes(overviewList("learningOutcomes", updates.getLearningOutcomes()));
+        if (updates.getRequirements() != null) course.setRequirements(overviewList("requirements", updates.getRequirements()));
+        if (updates.getTargetAudience() != null) course.setTargetAudience(overviewList("targetAudience", updates.getTargetAudience()));
+        if (updates.isPreviewContentIdProvided()) {
+            Long previewId = updates.getPreviewContentId();
+            if (previewId != null) {
+                com.MOOC.OnlineLearningPlatfrom.Entity.CourseContent content = courseContentRepository == null ? null
+                        : courseContentRepository.findById(previewId).orElse(null);
+                boolean ownVideo = content != null && content.getModule() != null && content.getModule().getCourse() != null
+                        && course.getId().equals(content.getModule().getCourse().getId())
+                        && "VIDEO".equalsIgnoreCase(content.getContentType());
+                if (!ownVideo) throw new BadRequestException("previewContentId must be a VIDEO of this course.");
+            }
+            course.setPreviewContentId(previewId);
+        }
+    }
+
+    private static List<String> overviewList(String field, List<String> values) {
+        if (values.size() > 10) throw new BadRequestException(field + " is limited to 10 items.");
+        List<String> out = new java.util.ArrayList<>();
+        for (String value : values) {
+            String item = value == null ? "" : value.trim();
+            if (item.isEmpty()) throw new BadRequestException(field + " items cannot be empty.");
+            if (item.length() > 160) throw new BadRequestException(field + " items are limited to 160 characters.");
+            out.add(item);
+        }
+        return out;
     }
 
     @Override
@@ -271,9 +335,11 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    @Transactional
     public CourseResponseDto updateCourse(Long id, Course updates, CustomUserDetails principal) {
         Course course = getCourseEntity(id);
         assertOwner(course, principal);
+        applyOverview(course, updates);
 
         if (updates.getTitle() != null) course.setTitle(updates.getTitle());
         if (updates.getDescription() != null) course.setDescription(updates.getDescription());
