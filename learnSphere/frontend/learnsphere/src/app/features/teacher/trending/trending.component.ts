@@ -4,6 +4,7 @@ import { TeacherService, TrendingCourse } from '../services/teacher.service';
 import { AuthService } from '@core/auth/auth.service';
 import { NotificationService } from '@core/services/notification.service';
 import { LucideAngularModule, BookOpen, Flame } from 'lucide-angular';
+import { TEACHER_TRENDING } from '@core/content/teacher-trending.content';
 
 @Component({
   selector: 'app-trending',
@@ -13,6 +14,8 @@ import { LucideAngularModule, BookOpen, Flame } from 'lucide-angular';
   styleUrls: ['./trending.component.scss']
 })
 export class TrendingComponent implements OnInit {
+  /** W8-06: labels name the ranking signal (`core/content/teacher-trending.content.ts`). */
+  protected readonly copy = TEACHER_TRENDING;
   trendingCourses: TrendingCourse[] = [];
   loading = true;
 

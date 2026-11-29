@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
+@EntityListeners(com.MOOC.OnlineLearningPlatfrom.Service.TrendingInvalidationListener.class)
 @Table(name = "feedback", uniqueConstraints = {
         @UniqueConstraint(columnNames = {"user_id", "course_id"})
 })

@@ -14,6 +14,7 @@ import { Course } from '@core/models/course.model';
 import { HOME_MOBILE_COPY } from '@core/content/home-mobile.content';
 import { ComingUpItem, comingUp, firstName, pickResumeCourse } from './home-mobile';
 import { loadResumeLesson } from '../resume-lesson';
+import { STUDENT_RECOMMENDATIONS } from '@core/content/student-recommendations.content';
 
 /** Phones get the approved 360 px Home; its extra requests are only made there. */
 const PHONE_QUERY = '(max-width: 767.98px)';
@@ -78,7 +79,8 @@ interface RecommendedCourse {
   department: string;
   thumbnail: string;
   students: number;
-  rating: number;
+  /** Real average rating, or null when the course has none (W8-06). */
+  rating: number | null;
   tag: string;
 }
 
@@ -166,7 +168,7 @@ export class DashboardComponent implements OnInit {
       certs: this.certificateService.getCertificates().pipe(
         catchError(() => of([]))
       ),
-      explore: this.studentService.getExploreCourses({ status: 'LIVE' }).pipe(
+      explore: this.studentService.getTrendingCourses(10).pipe(
         catchError(() => of([]))
       ),
       assessments: this.assessmentService.getAssessments().pipe(
@@ -220,15 +222,17 @@ export class DashboardComponent implements OnInit {
         }
 
         // Recommended Courses
-        this.recommendedCourses = (explore || []).slice(0, 3).map(c => ({
+        // W8-06: trending courses the student is not enrolled in; real counts and rating (or none).
+        const enrolledIds = new Set((enrolled || []).map(c => c.id));
+        this.recommendedCourses = (explore || []).filter(c => !enrolledIds.has(c.id)).slice(0, 3).map(c => ({
           id: c.id,
           title: c.title,
-          teacher: c.teacherName ? `Prof. ${c.teacherName}` : 'Faculty Board',
-          department: c.department || 'Computer Science',
+          teacher: c.teacherName ?? '',
+          department: c.department ?? '',
           thumbnail: c.title ? c.title.substring(0, 2).toUpperCase() : 'LS',
-          students: 120 + (c.id * 17) % 200,
-          rating: 4.8,
-          tag: 'Popular'
+          students: c.enrolledCount,
+          rating: c.averageRating,
+          tag: STUDENT_RECOMMENDATIONS.trendingTag
         }));
       },
       error: () => {

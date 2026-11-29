@@ -4,16 +4,8 @@ import { StudentStanding } from '@core/models/user.model';
 import { ApiService } from '@core/services/api.service';
 import { Course, Lecture } from '@core/models/course.model';
 
-/** A single row in GET /api/courses/trending. */
-export interface TrendingCourse {
-  id: number;
-  title: string;
-  thumbnail: string | null;
-  teacherName: string | null;
-  teacherId: number | null;
-  enrolledCount: number;
-  rank: number;
-}
+import type { TrendingCourse } from '@core/models/trending.model';
+export type { TrendingCourse } from '@core/models/trending.model';
 
 /**
  * TeacherService handles all API integrations for the teacher workspace.
@@ -110,7 +102,7 @@ export class TeacherService {
 
   // --- Trending ---
 
-  /** Top LIVE courses platform-wide, ranked by enrollment count. */
+  /** Top LIVE courses, ranked by enrolments in the last 30 days (W8-06). */
   getTrendingCourses(limit?: number): Observable<TrendingCourse[]> {
     const options = limit ? { params: { limit } } : undefined;
     return this.apiService.get<TrendingCourse[]>('/courses/trending', options);

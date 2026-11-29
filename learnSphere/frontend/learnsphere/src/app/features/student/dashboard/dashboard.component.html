@@ -244,7 +244,7 @@
                 <div class="rec-item__title">{{ rec.title }}</div>
                 <div class="rec-item__teacher">{{ rec.teacher }} · {{ rec.department }}</div>
                 <div class="rec-item__stats">
-                  <span class="meta-item"><lucide-icon name="star" [size]="16" aria-hidden="true"></lucide-icon> {{ rec.rating }}</span>
+                  <span class="meta-item" *ngIf="rec.rating !== null"><lucide-icon name="star" [size]="16" aria-hidden="true"></lucide-icon> {{ rec.rating }}</span>
                   <span class="meta-item"><lucide-icon name="users" [size]="16" aria-hidden="true"></lucide-icon> {{ rec.students }} students</span>
                 </div>
               </div>

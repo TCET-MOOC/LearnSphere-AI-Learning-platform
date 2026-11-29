@@ -161,6 +161,25 @@ public class PublicCacheServiceImpl implements PublicCacheService {
         bumpGeneration("departments");
     }
 
+    private final Cache<Integer, List<com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto>> trendingCache = Caffeine.newBuilder()
+            .expireAfterWrite(60, TimeUnit.SECONDS)
+            .maximumSize(32)
+            .build();
+
+    @Override
+    public CacheResult<List<com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto>> getTrending(
+            int limit, Supplier<List<com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto>> loader) {
+        List<com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto> data = trendingCache.get(limit, k -> loader.get());
+        // The data hash keeps the ETag honest when an expired snapshot is recomputed with new counts.
+        return new CacheResult<>(data, "\"trending-g" + getGeneration("trending") + "-" + limit + "-" + Integer.toHexString(data.hashCode()) + "\"");
+    }
+
+    @Override
+    public void invalidateTrending() {
+        trendingCache.invalidateAll();
+        bumpGeneration("trending");
+    }
+
     @Override
     public void invalidateCourseFeedbackAvg(Long courseId) {
         if (courseId != null) {

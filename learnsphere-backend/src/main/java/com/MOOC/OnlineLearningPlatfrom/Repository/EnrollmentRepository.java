@@ -10,6 +10,12 @@ import java.util.Optional;
 
 @Repository
 public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
+
+    /** W8-06: student enrolments per LIVE course: {courseId, total, since}. One statement. */
+    @Query("select e.course.id, count(e), sum(case when e.enrolledAt >= :since then 1 else 0 end) "
+            + "from Enrollment e where e.course.status = com.MOOC.OnlineLearningPlatfrom.Entity.Course.Status.LIVE "
+            + "and e.role = 'STUDENT' group by e.course.id")
+    List<Object[]> trendingEnrolmentCounts(@org.springframework.data.repository.query.Param("since") java.time.LocalDateTime since);
     List<Enrollment> findByUserId(Long userId);
     Optional<Enrollment> findByUserIdAndCourse_Id(Long userId, Long courseId);
     boolean existsByUserIdAndCourse_Id(Long userId, Long courseId);

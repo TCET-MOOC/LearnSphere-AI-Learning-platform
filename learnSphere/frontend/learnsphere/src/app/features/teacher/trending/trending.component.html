@@ -3,7 +3,7 @@
   <div class="page-header">
     <p class="eyebrow">Platform Insights & Leaderboards</p>
     <h1 class="page-title">Trending On LearnSphere</h1>
-    <p class="subtitle">Real-time student interest metrics, highest-enrolled courses, and platform-wide popularity rankings.</p>
+    <p class="subtitle">{{ copy.subtitle }}</p>
   </div>
   
   <!-- KPI Stat Cards -->
@@ -28,7 +28,7 @@
       <div class="kpi-card__body">
         <div class="kpi-card__label">Trending Courses Tracked</div>
         <div class="kpi-card__val">{{ trendingCourses.length }}</div>
-        <div class="kpi-card__sub text-muted">Ranked by active enrollments</div>
+        <div class="kpi-card__sub text-muted">{{ copy.rankedBy }}</div>
       </div>
     </div>
 
@@ -39,7 +39,7 @@
       <div class="kpi-card__body">
         <div class="kpi-card__label">Top Course Enrollments</div>
         <div class="kpi-card__val">{{ (trendingCourses[0]?.enrolledCount ?? 0) | number }}</div>
-        <div class="kpi-card__sub text-success">#1 most enrolled course</div>
+        <div class="kpi-card__sub text-success">{{ copy.topCourseSub }}</div>
       </div>
     </div>
   </div>
@@ -51,9 +51,9 @@
       <div class="card-header">
         <div>
           <h2 class="card-title">Platform-Wide Trending Courses</h2>
-          <p class="card-subtitle">Top courses with highest student engagement across all colleges</p>
+          <p class="card-subtitle">{{ copy.listSubtitle }}</p>
         </div>
-        <span class="badge badge--purple">Live Ranking</span>
+        <span class="badge badge--purple">{{ copy.listBadge }}</span>
       </div>
 
       <!-- Loading State -->
@@ -112,64 +112,29 @@
       </div>
     </div>
 
-    <!-- Student Sentiment Analysis Panel -->
+    <!-- W8-06: real ratings of the trending courses (no invented reviews or percentages) -->
     <div class="card sentiment-card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Student Sentiment & Feedback</h2>
-          <p class="card-subtitle">Aggregated student ratings across active courses</p>
+          <h2 class="card-title">{{ copy.ratingsTitle }}</h2>
+          <p class="card-subtitle">{{ copy.ratingsSubtitle }}</p>
         </div>
       </div>
 
-      <div class="sentiment-section">
+      <div class="sentiment-section" *ngFor="let c of trendingCourses">
         <div class="sentiment-course-header">
-          <span class="sentiment-course-title">Engineering Mathematics III</span>
-          <span class="sentiment-overall text-success">97% Positive</span>
+          <span class="sentiment-course-title">{{ c.title }}</span>
+          <span class="sentiment-overall" [class.text-success]="c.averageRating !== null" [class.text-muted]="c.averageRating === null">
+            {{ c.averageRating !== null ? copy.ratingValue(c.averageRating, c.ratingCount) : copy.noRatings }}
+          </span>
         </div>
-
-        <div class="sentiment-bars">
+        <div class="sentiment-bars" *ngIf="c.averageRating !== null">
           <div class="sentiment-bar-row">
-            <span class="bar-label">Positive</span>
+            <span class="bar-label">{{ copy.ratingLabel }}</span>
             <div class="bar-track">
-              <div class="bar-fill bar-fill--positive" style="width: 97%"></div>
+              <div class="bar-fill bar-fill--positive" [style.width.%]="(c.averageRating / 5) * 100"></div>
             </div>
-            <span class="bar-value">97%</span>
-          </div>
-
-          <div class="sentiment-bar-row">
-            <span class="bar-label">Neutral</span>
-            <div class="bar-track">
-              <div class="bar-fill bar-fill--neutral" style="width: 2%"></div>
-            </div>
-            <span class="bar-value">2%</span>
-          </div>
-
-          <div class="sentiment-bar-row">
-            <span class="bar-label">Critical</span>
-            <div class="bar-track">
-              <div class="bar-fill bar-fill--negative" style="width: 1%"></div>
-            </div>
-            <span class="bar-value">1%</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="comments-section">
-        <h3 class="comments-title">Recent Student Reviews</h3>
-        
-        <div class="comment-item">
-          <p class="comment-text">"Excellent explanations, very clear and concise. The examples really helped me pass the remedial exam."</p>
-          <div class="comment-author">
-            <span class="author-avatar">PK</span>
-            <span class="author-name">Priya K. · VJTI Mumbai</span>
-          </div>
-        </div>
-
-        <div class="comment-item">
-          <p class="comment-text">"Audio quality in lecture 6 was a bit low, but overall an exceptional and structured course."</p>
-          <div class="comment-author">
-            <span class="author-avatar author-avatar--alt">ST</span>
-            <span class="author-name">Verified Student · Computer Science</span>
+            <span class="bar-value">{{ c.averageRating }}</span>
           </div>
         </div>
       </div>

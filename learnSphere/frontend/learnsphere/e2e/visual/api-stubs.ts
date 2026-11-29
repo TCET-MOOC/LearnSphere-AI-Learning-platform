@@ -825,9 +825,18 @@ function resolveFixture(path: string): unknown {
     case '/admin/courses':
       return COURSES;
     case '/courses/trending':
+      // W8-06: TrendingCourseDto rows (real counts; averageRating null when unrated).
       return [
-        { id: 1, title: 'Applied Machine Learning', teacherName: 'Meera Iyer', department: 'Computer Science', students: 412, rating: 4.8 },
-        { id: 2, title: 'Design Systems in Practice', teacherName: 'Meera Iyer', department: 'Design', students: 188, rating: 4.7 },
+        { id: 1, title: 'Applied Machine Learning', thumbnail: null, teacherName: 'Meera Iyer', teacherId: 2, department: 'Computer Science',
+          enrolledCount: 412, recentEnrolments: 38, recentCompletions: 120, averageRating: 4.8, ratingCount: 96, rank: 1,
+          rankedBy: 'RECENT_ENROLMENTS_30D', windowDays: 30 },
+        { id: 2, title: 'Design Systems in Practice', thumbnail: null, teacherName: 'Meera Iyer', teacherId: 2, department: 'Design',
+          enrolledCount: 188, recentEnrolments: 12, recentCompletions: 40, averageRating: 4.7, ratingCount: 41, rank: 2,
+          rankedBy: 'RECENT_ENROLMENTS_30D', windowDays: 30 },
+        // Not in the visual student's enrolments, so the dashboard has a recommendation to show.
+        { id: 9, title: 'Cloud Infrastructure Basics', thumbnail: null, teacherName: 'Rohan Das', teacherId: 5, department: 'Computer Science',
+          enrolledCount: 64, recentEnrolments: 7, recentCompletions: 15, averageRating: null, ratingCount: 0, rank: 3,
+          rankedBy: 'RECENT_ENROLMENTS_30D', windowDays: 30 },
       ];
     case '/notes':
       return NOTES;

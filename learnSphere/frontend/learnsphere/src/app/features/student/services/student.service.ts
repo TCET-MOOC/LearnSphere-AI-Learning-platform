@@ -4,6 +4,7 @@ import { ApiService } from '@core/services/api.service';
 import { WatchProgressPayload } from '../courses/lecture/watch-progress';
 import { Course, Lecture, LectureProgress, Note, PlaybackDescriptor, ResumeTarget } from '@core/models/course.model';
 import { PageResponse } from '@core/models/page-response.model';
+import { TrendingCourse } from '@core/models/trending.model';
 
 export interface ExploreCourseFilters {
   status?: string;
@@ -60,6 +61,11 @@ export class StudentService {
     if (filters?.search?.trim()) params['search'] = filters.search.trim();
     // W8-05: /courses is a PageResponse; this helper returns the first page's courses.
     return this.apiService.get<PageResponse<Course>>('/courses', { params }).pipe(map((page) => page?.content ?? []));
+  }
+
+  /** W8-06: the public trending snapshot (real counts; ranked by enrolments in the last 30 days). */
+  getTrendingCourses(limit: number): Observable<TrendingCourse[]> {
+    return this.apiService.get<TrendingCourse[]>('/courses/trending', { params: { limit } });
   }
 
   /** W8-05: one catalogue page (LIVE only), searched and price-filtered on the server. */

@@ -11,6 +11,11 @@ import java.util.Optional;
 
 @Repository
 public interface UserProgressRepository extends JpaRepository<UserProgress, Long> {
+
+    /** W8-06: lesson completions per course since a time: {courseId, count}. One statement. */
+    @Query("select m.course.id, count(p) from UserProgress p join p.content c join c.module m "
+            + "where p.completedAt >= :since group by m.course.id")
+    List<Object[]> completionsSince(@Param("since") java.time.LocalDateTime since);
     Optional<UserProgress> findByUserIdAndLecture_Id(Long userId, Long lectureId);
     Optional<UserProgress> findByUserIdAndContent_ContentId(Long userId, Long contentId);
     List<UserProgress> findByUserId(Long userId);

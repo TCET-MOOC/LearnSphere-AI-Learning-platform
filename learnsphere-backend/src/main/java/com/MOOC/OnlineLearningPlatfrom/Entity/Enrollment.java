@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
+@EntityListeners(com.MOOC.OnlineLearningPlatfrom.Service.TrendingInvalidationListener.class)
 @Table(name = "enrollments", uniqueConstraints = {
         @UniqueConstraint(name = "uq_enrollments_user_course_role", columnNames = {"user_id", "course_id", "role"})
 })

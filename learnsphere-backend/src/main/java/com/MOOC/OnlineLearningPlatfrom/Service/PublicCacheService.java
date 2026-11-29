@@ -49,6 +49,13 @@ public interface PublicCacheService {
 
     void invalidateCourseFeedbackAvg(Long courseId);
 
+    /** W8-06: trending snapshot (≤ 60 s) for one limit. */
+    CacheResult<List<com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto>> getTrending(
+            int limit, Supplier<List<com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto>> loader);
+
+    /** W8-06: drop every trending snapshot (called after commit of enrolment/rating writes). */
+    void invalidateTrending();
+
     long getHitCount();
 
     long getMissCount();

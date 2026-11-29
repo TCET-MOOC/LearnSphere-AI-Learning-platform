@@ -21,6 +21,10 @@ public interface CourseRepository extends JpaRepository<Course, Long>, JpaSpecif
     @EntityGraph(attributePaths = {"teacher", "department"})
     Page<Course> findAll(Specification<Course> spec, Pageable pageable);
 
+    /** W8-06: courses with teacher and department in one statement. */
+    @EntityGraph(attributePaths = {"teacher", "department"})
+    List<Course> findByIdIn(java.util.Collection<Long> ids);
+
     Optional<Course> findFirstByTitle(String title);
     List<Course> findByTeacher_UserId(Long teacherId);
     List<Course> findByStatus(Course.Status status);

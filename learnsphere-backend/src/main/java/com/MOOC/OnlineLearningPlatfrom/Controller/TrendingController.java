@@ -1,62 +1,46 @@
 package com.MOOC.OnlineLearningPlatfrom.Controller;
 
 import com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto;
-import com.MOOC.OnlineLearningPlatfrom.Entity.Course;
-import com.MOOC.OnlineLearningPlatfrom.Repository.CourseRepository;
-import com.MOOC.OnlineLearningPlatfrom.Repository.EnrollmentRepository;
+import com.MOOC.OnlineLearningPlatfrom.Service.PublicCacheService;
+import com.MOOC.OnlineLearningPlatfrom.Service.TrendingService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
- * Public trending-courses endpoint — mounted under /api/courses/** which is already
- * permitAll (GET) in SecurityConfig. Ranked purely by live enrollment count, computed
- * on demand (no separate "trending" table/cache).
+ * W8-06: public trending snapshot (GET is permitAll under /api/courses/**). Cached ≤ 60 s with an
+ * ETag; invalidated after commit on enrolment and rating writes ({@code TrendingInvalidationListener}).
  */
 @RestController
 public class TrendingController {
 
-    private static final int DEFAULT_LIMIT = 10;
+    private final TrendingService trendingService;
+    private final PublicCacheService publicCacheService;
 
-    private final CourseRepository courseRepository;
-    private final EnrollmentRepository enrollmentRepository;
-
-    public TrendingController(CourseRepository courseRepository, EnrollmentRepository enrollmentRepository) {
-        this.courseRepository = courseRepository;
-        this.enrollmentRepository = enrollmentRepository;
+    public TrendingController(TrendingService trendingService, PublicCacheService publicCacheService) {
+        this.trendingService = trendingService;
+        this.publicCacheService = publicCacheService;
     }
 
     @GetMapping("/api/courses/trending")
-    public ResponseEntity<List<TrendingCourseDto>> getTrending(@RequestParam(required = false) Integer limit) {
-        int n = (limit != null && limit > 0) ? limit : DEFAULT_LIMIT;
-
-        List<Course> liveCourses = courseRepository.findByStatus(Course.Status.LIVE);
-
-        List<Object[]> ranked = liveCourses.stream()
-                .map(course -> new Object[]{course, enrollmentRepository.countByCourse_Id(course.getId())})
-                .sorted(Comparator.comparingLong((Object[] o) -> (Long) o[1]).reversed())
-                .limit(n)
-                .toList();
-
-        List<TrendingCourseDto> result = new java.util.ArrayList<>();
-        int rank = 1;
-        for (Object[] entry : ranked) {
-            Course course = (Course) entry[0];
-            long count = (Long) entry[1];
-            result.add(new TrendingCourseDto(
-                    course.getId(),
-                    course.getTitle(),
-                    course.getThumbnail(),
-                    course.getTeacher() != null ? course.getTeacher().getFullName() : null,
-                    course.getTeacher() != null ? course.getTeacher().getUserId() : null,
-                    count,
-                    rank++
-            ));
+    public ResponseEntity<List<TrendingCourseDto>> getTrending(
+            @RequestParam(required = false) Integer limit,
+            @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
+        int n = trendingService.validateLimit(limit);
+        PublicCacheService.CacheResult<List<TrendingCourseDto>> cached =
+                publicCacheService.getTrending(n, () -> trendingService.trending(n));
+        CacheControl cache = CacheControl.maxAge(60, TimeUnit.SECONDS).cachePublic().staleWhileRevalidate(30, TimeUnit.SECONDS);
+        if (ifNoneMatch != null && ifNoneMatch.replace("W/", "").trim().equals(cached.etag())) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(cached.etag()).cacheControl(cache).build();
         }
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok().eTag(cached.etag()).cacheControl(cache).body(cached.data());
     }
 }

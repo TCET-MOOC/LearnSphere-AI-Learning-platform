@@ -31,7 +31,7 @@ describe('DashboardComponent (DS-10 / Student Surfaces)', () => {
   let authServiceSpy: { currentUser: { fullName: string; email: string; id: number } | null };
   let studentServiceSpy: {
     getEnrolledCourses: ReturnType<typeof vi.fn>;
-    getExploreCourses: ReturnType<typeof vi.fn>;
+    getTrendingCourses: ReturnType<typeof vi.fn>;
   };
   let certificateServiceSpy: {
     getCertificates: ReturnType<typeof vi.fn>;
@@ -81,15 +81,14 @@ describe('DashboardComponent (DS-10 / Student Surfaces)', () => {
 
     studentServiceSpy = {
       getEnrolledCourses: vi.fn().mockReturnValue(of(mockEnrolledCourses)),
-      getExploreCourses: vi.fn().mockReturnValue(of([
-        {
-          id: 201,
-          title: 'Deep Learning & Neural Networks',
-          teacherName: 'Yann LeCun',
-          department: 'Artificial Intelligence',
-          price: 0,
-          status: 'LIVE'
-        }
+      // W8-06: recommendations come from the trending snapshot (real counts, rating or none).
+      getTrendingCourses: vi.fn().mockReturnValue(of([
+        { id: 101, title: 'Distributed Systems Architecture', thumbnail: null, teacherName: 'Ada', teacherId: 9,
+          department: 'Computer Science', enrolledCount: 40, recentEnrolments: 9, recentCompletions: 3,
+          averageRating: 4.6, ratingCount: 5, rank: 1, rankedBy: 'RECENT_ENROLMENTS_30D', windowDays: 30 },
+        { id: 201, title: 'Deep Learning & Neural Networks', thumbnail: null, teacherName: 'Yann LeCun', teacherId: 7,
+          department: 'Artificial Intelligence', enrolledCount: 12, recentEnrolments: 4, recentCompletions: 0,
+          averageRating: null, ratingCount: 0, rank: 2, rankedBy: 'RECENT_ENROLMENTS_30D', windowDays: 30 }
       ]))
     };
 
@@ -209,6 +208,20 @@ describe('DashboardComponent (DS-10 / Student Surfaces)', () => {
     const assessmentItems = compiled.querySelectorAll('.assessment-item');
     expect(assessmentItems.length).toBe(1);
     expect(assessmentItems[0].querySelector('.assessment-item__title')?.textContent).toContain('Distributed Systems Midterm');
+  });
+
+  it('recommends trending courses the student is not enrolled in, with real counts (W8-06)', () => {
+    fixture.detectChanges();
+    expect(studentServiceSpy.getTrendingCourses).toHaveBeenCalledWith(10);
+    expect(component.recommendedCourses.map((r) => r.id)).toEqual([201]);
+    expect(component.recommendedCourses[0]).toMatchObject({
+      teacher: 'Yann LeCun', department: 'Artificial Intelligence', students: 12, rating: null,
+    });
+
+    const item = (fixture.nativeElement as HTMLElement).querySelector('.rec-item') as HTMLElement;
+    expect(item.textContent).toContain('12 students');
+    expect(item.textContent).not.toContain('4.8');
+    expect(item.querySelector('.lucide-star, [name="star"]')).toBeNull();
   });
 
   it('navigates when action buttons are clicked', () => {

@@ -11,6 +11,11 @@ import java.util.Optional;
 
 @Repository
 public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
+
+    /** W8-06: rating average and count per course: {courseId, avg, count}. One statement. */
+    @Query("select f.course.id, avg(f.rating), count(f) from Feedback f where f.rating is not null "
+            + "and f.course.id in :courseIds group by f.course.id")
+    List<Object[]> ratingStats(@Param("courseIds") java.util.Collection<Long> courseIds);
     List<Feedback> findByCourse_IdOrderByCreatedAtDesc(Long courseId);
     Optional<Feedback> findByUser_UserIdAndCourse_Id(Long userId, Long courseId);
 
