@@ -90,6 +90,21 @@ public class GlobalExceptionHandler {
         return respond(HttpStatus.CONFLICT, ApiErrorCode.CONFLICT, ex.getMessage(), request);
     }
 
+    /** W8-04: YouTube failures map to clear problem+json codes; nothing is invented on failure. */
+    @ExceptionHandler(com.MOOC.OnlineLearningPlatfrom.Service.YouTubeCatalogClient.YouTubeFetchException.class)
+    public ResponseEntity<ProblemResponse> handleYouTubeFetch(
+            com.MOOC.OnlineLearningPlatfrom.Service.YouTubeCatalogClient.YouTubeFetchException ex,
+            HttpServletRequest request) {
+        return switch (ex.reason()) {
+            case QUOTA -> respond(HttpStatus.TOO_MANY_REQUESTS, ApiErrorCode.QUOTA_EXCEEDED,
+                    "The YouTube quota is used up for now. Try again later.", request);
+            case NOT_FOUND -> respond(HttpStatus.UNPROCESSABLE_ENTITY, ApiErrorCode.UNPROCESSABLE,
+                    "No public videos were found. Check that the playlist or video is public or unlisted.", request);
+            case UNAVAILABLE -> respond(HttpStatus.BAD_GATEWAY, ApiErrorCode.UPSTREAM_UNAVAILABLE,
+                    "YouTube could not be reached. Nothing was imported; try again later.", request);
+        };
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemResponse> handleValidation(MethodArgumentNotValidException ex,
                                                             HttpServletRequest request) {

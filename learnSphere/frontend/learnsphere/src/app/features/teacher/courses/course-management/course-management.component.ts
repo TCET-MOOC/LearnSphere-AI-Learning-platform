@@ -12,6 +12,12 @@ import { NotificationService } from '@core/services/notification.service';
 import { LucideAngularModule } from 'lucide-angular';
 import { MatMenuModule } from '@angular/material/menu';
 import { DialogDirective } from '@shared/directives/dialog.directive';
+import { TEACHER_COURSE_IMPORT } from '@core/content/teacher-course-import.content';
+
+/** problem+json `detail` (or a legacy `message`) from an HTTP error, if any. */
+function problemDetail(err: any): string | null {
+  return err?.error?.detail || err?.error?.message || (typeof err?.error === 'string' ? err.error : null);
+}
 
 interface ImportedLecture {
   videoId: string;
@@ -183,7 +189,7 @@ export class CourseManagementComponent implements OnInit {
       },
       error: (err) => {
         this.importingPlaylist = false;
-        const msg = err?.error?.message || (typeof err?.error === 'string' ? err.error : 'Could not import YouTube video/playlist. Please check the URL.');
+        const msg = problemDetail(err) || 'Could not import YouTube video/playlist. Please check the URL.';
         this.notificationService.error(msg);
         this.cdr.markForCheck();
       }
@@ -196,20 +202,14 @@ export class CourseManagementComponent implements OnInit {
     this.savingImported = true;
     this.cdr.markForCheck();
 
-    // Map extracted lectures to backend entity structure
-    const payload = this.importedLectures.map((item, idx) => ({
-      title: item.title,
-      number: idx + 1,
-      videoUrl: item.videoUrl,
-      duration: item.durationSeconds || 0,
-      status: 'PUBLISHED',
-      isDownloadable: false
-    }));
-
-    this.apiService.post<any[]>(`/teacher/courses/${this.courseId}/bulk-lectures`, payload).subscribe({
-      next: (savedLectures) => {
+    // W8-04 (A-05): save through the canonical import; the server skips videos the course already has.
+    this.apiService.post<{ importedContents?: unknown[]; skippedVideoIds?: string[] }>('/teacher/youtube/import-playlist', {
+      playlistUrl: this.playlistUrl.trim(),
+      courseId: this.courseId
+    }).subscribe({
+      next: (res) => {
         this.savingImported = false;
-        this.notificationService.success(`Successfully imported and saved ${savedLectures.length} lectures into course curriculum!`);
+        this.notificationService.success(TEACHER_COURSE_IMPORT.saved(res.importedContents?.length ?? 0, res.skippedVideoIds?.length ?? 0));
         this.showImportModal = false;
         this.lectureListComponent?.load();
         this.load();
@@ -217,8 +217,7 @@ export class CourseManagementComponent implements OnInit {
       },
       error: (err) => {
         this.savingImported = false;
-        const msg = err?.error?.message || (typeof err?.error === 'string' ? err.error : 'Failed to save imported lectures to course. Please try again.');
-        this.notificationService.error(msg);
+        this.notificationService.error(problemDetail(err) || 'Failed to save imported lectures to course. Please try again.');
         this.cdr.markForCheck();
       }
     });

@@ -11,6 +11,8 @@ import com.MOOC.OnlineLearningPlatfrom.Repository.DepartmentRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.ModuleRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.UserAccountRepository;
 import com.MOOC.OnlineLearningPlatfrom.Security.CustomUserDetailsService;
+import com.MOOC.OnlineLearningPlatfrom.Service.YouTubeCatalogClient;
+import com.MOOC.OnlineLearningPlatfrom.Service.YouTubeService.YouTubeLectureItem;
 import com.MOOC.OnlineLearningPlatfrom.support.PostgresIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,6 +31,8 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -37,7 +42,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * W2-09 integration tests: YouTube import into canonical content.
- * Rules: A-05; spec §6.
+ * Rules: A-05; spec §6. Since W8-04 YouTube is reached only through {@link YouTubeCatalogClient},
+ * stubbed here, so these tests no longer depend on the network or on invented fallback lectures;
+ * transcripts moved to stored per-content transcripts (YouTubeImportHardeningTests).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -66,6 +73,9 @@ class YouTubeImportCanonicalContentTests extends PostgresIntegrationTest {
     @Autowired
     private CourseContentRepository courseContentRepository;
 
+    @MockBean
+    private YouTubeCatalogClient catalog;
+
     private UserAccount teacher;
     private UserAccount student;
     private UserAccount otherTeacher;
@@ -74,6 +84,9 @@ class YouTubeImportCanonicalContentTests extends PostgresIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        when(catalog.fetchVideo(anyString())).thenAnswer(inv -> lecture(inv.getArgument(0), 1));
+        when(catalog.fetchPlaylist(anyString())).thenReturn(List.of(lecture("aaaaaaaaaaa", 1), lecture("bbbbbbbbbbb", 2)));
+
         teacher = userAccountRepository.findByEmail("teacher@learnsphere.com");
         student = userAccountRepository.findByEmail("student@learnsphere.com");
         otherTeacher = userAccountRepository.findByEmail("pending@learnsphere.com");
@@ -99,6 +112,11 @@ class YouTubeImportCanonicalContentTests extends PostgresIntegrationTest {
         otherTeacherCourse.setPrice(BigDecimal.ZERO);
         otherTeacherCourse.setStatus(Course.Status.LIVE);
         otherTeacherCourse = courseRepository.save(otherTeacherCourse);
+    }
+
+    private static YouTubeLectureItem lecture(String id, int order) {
+        return new YouTubeLectureItem(id, "Lecture " + id, "", "https://www.youtube.com/watch?v=" + id,
+                "https://img.youtube.com/vi/" + id + "/hqdefault.jpg", 0, order);
     }
 
     private RequestPostProcessor as(String email) {
@@ -275,37 +293,5 @@ class YouTubeImportCanonicalContentTests extends PostgresIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-    }
-
-    @Test
-    @DisplayName("getTranscript returns transcript text and caches across multiple invocations")
-    void getTranscript_cachesAcrossMultipleCalls() throws Exception {
-        String videoId = "testVideo123";
-
-        String firstCall = mockMvc.perform(get("/api/teacher/youtube/transcript/{videoId}", videoId)
-                        .with(as("teacher@learnsphere.com")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.videoId").value(videoId))
-                .andExpect(jsonPath("$.transcriptText").isNotEmpty())
-                .andReturn().getResponse().getContentAsString();
-
-        String secondCall = mockMvc.perform(get("/api/teacher/youtube/transcript/{videoId}", videoId)
-                        .with(as("teacher@learnsphere.com")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.videoId").value(videoId))
-                .andExpect(jsonPath("$.transcriptText").isNotEmpty())
-                .andReturn().getResponse().getContentAsString();
-
-        assertThat(firstCall).isEqualTo(secondCall);
-    }
-
-    @Test
-    @DisplayName("getTranscript with blank videoId returns 400 Bad Request")
-    void getTranscript_blankVideoId_returns400() throws Exception {
-        mockMvc.perform(get("/api/teacher/youtube/transcript/{videoId}", " ")
-                        .with(as("teacher@learnsphere.com")))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
     }
 }

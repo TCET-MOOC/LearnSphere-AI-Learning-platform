@@ -181,10 +181,12 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | POST | `/api/teacher/media/youtube/connect` | teacher | New | Start OAuth; returns authorization URL; upload scope; audit (W2-13) |
 | GET | `/api/teacher/media/youtube/jobs/{jobId}` | teacher | New | Own publish job status; no tokens; `private, no-store` (W2-13) |
 | POST | `/api/teacher/contents/{contentId}/youtube-publish` | teacher | New | 202 `{jobId}`; idempotency key; 409 active duplicate; 404 foreign content; local source remains fallback (W2-13) |
-| POST | `/api/teacher/youtube/import-playlist` | teacher | Harden | Import only; canonical content, owner, quota (W2-09/W8-04) |
-| GET | `/api/teacher/youtube/transcript/{videoId}` | teacher | Live |  |
-| POST | `/api/youtube/import-playlist` | auth | Retire |  |
-| GET | `/api/youtube/transcript/{videoId}` | auth | Retire |  |
+| POST | `/api/teacher/youtube/import-playlist` | teacher | Live (W8-04) | Ownership checked before any YouTube call (foreign course/module → 404). Writes canonical `VIDEO` content (`sourceType=YOUTUBE`, `providerVideoId`; duration 0 when YouTube does not report it). Videos already in the course or repeated in the playlist are skipped and listed in `skippedVideoIds`; re-import adds nothing. Upstream failure → 502 `UPSTREAM_UNAVAILABLE`; HTTP 429 → 429 `QUOTA_EXCEEDED`; empty/private playlist or missing video → 422 `UNPROCESSABLE`; nothing is imported and no lectures are invented (decided with the user 2026-11-29) |
+| GET | `/api/teacher/youtube/transcript/{videoId}` | teacher | Retired (W8-04) | Returned one hard-coded paragraph for every video; replaced by stored per-content transcripts below (404) |
+| PUT | `/api/teacher/contents/{contentId}/transcript` | teacher | New (W8-04) | Course staff only (`requireContentStaff`; foreign → 404). Body `{transcript}` 1–100,000 chars (else 400); one row per content (upsert) in `content_transcripts`; `private, no-store` |
+| GET | `/api/contents/{contentId}/transcript` | enrolled | New (W8-04) | Enrolled students and course staff (`requireEnrolled`; others → 404). `{contentId, available, transcript, updatedAt}`; `available:false` when the teacher has not provided one; `private, no-store` |
+| POST | `/api/youtube/import-playlist` | auth | Retired (W8-04) | Alias removed (404) |
+| GET | `/api/youtube/transcript/{videoId}` | auth | Retired (W8-04) | Alias removed (404) |
 
 ### Enrolment, progress and credentials
 

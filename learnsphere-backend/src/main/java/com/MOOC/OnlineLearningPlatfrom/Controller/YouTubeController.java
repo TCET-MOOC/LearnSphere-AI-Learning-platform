@@ -6,8 +6,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * W8-04: teacher-only YouTube import. The {@code /api/youtube/**} aliases and the hard-coded
+ * transcript endpoint are retired; transcripts are stored per content item
+ * ({@link ContentTranscriptController}).
+ */
 @RestController
-@RequestMapping({"/api/teacher/youtube", "/api/youtube"})
+@RequestMapping("/api/teacher/youtube")
 public class YouTubeController {
 
     private final YouTubeService youtubeService;
@@ -21,13 +26,6 @@ public class YouTubeController {
             @RequestBody YouTubeService.PlaylistImportRequest request,
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
-        YouTubeService.PlaylistImportResponse response = youtubeService.importPlaylist(request, principal);
-        return ResponseEntity.ok(response);
-    }
-
-    @GetMapping("/transcript/{videoId}")
-    public ResponseEntity<YouTubeService.TranscriptResponse> getTranscript(@PathVariable String videoId) {
-        YouTubeService.TranscriptResponse response = youtubeService.getTranscript(videoId);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(youtubeService.importPlaylist(request, principal));
     }
 }

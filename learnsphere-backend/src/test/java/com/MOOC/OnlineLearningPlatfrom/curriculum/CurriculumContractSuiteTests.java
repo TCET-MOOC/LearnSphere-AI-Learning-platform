@@ -5,6 +5,8 @@ import com.MOOC.OnlineLearningPlatfrom.Entity.Module;
 import com.MOOC.OnlineLearningPlatfrom.Repository.*;
 import com.MOOC.OnlineLearningPlatfrom.Security.CustomUserDetailsService;
 import com.MOOC.OnlineLearningPlatfrom.Service.StorageService;
+import com.MOOC.OnlineLearningPlatfrom.Service.YouTubeCatalogClient;
+import com.MOOC.OnlineLearningPlatfrom.Service.YouTubeService.YouTubeLectureItem;
 import com.MOOC.OnlineLearningPlatfrom.support.PostgresIntegrationTest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
@@ -28,6 +31,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -52,6 +56,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @Transactional
 public class CurriculumContractSuiteTests extends PostgresIntegrationTest {
+
+    @MockBean
+    private YouTubeCatalogClient youTubeCatalog;
 
     @Autowired
     private MockMvc mockMvc;
@@ -566,6 +573,10 @@ public class CurriculumContractSuiteTests extends PostgresIntegrationTest {
     @Test
     @DisplayName("A-05, spec §6: YouTube import creates canonical CourseContent with contiguous positions and enforces staff ownership")
     void shouldEnforceYouTubeImportCanonicalContentAndStaffOwnership() throws Exception {
+        // W8-04: YouTube is reached only through YouTubeCatalogClient (stubbed; no network, no invented lectures).
+        when(youTubeCatalog.fetchPlaylist("PLCurriculumContract123")).thenReturn(List.of(new YouTubeLectureItem(
+                "ccccccccccc", "Contract lecture", "", "https://www.youtube.com/watch?v=ccccccccccc",
+                "https://img.youtube.com/vi/ccccccccccc/hqdefault.jpg", 0, 1)));
         Course course = createTeacherCourse("YouTube Import Course", Course.Status.DRAFT);
         Module module = new Module();
         module.setTitle("Video Module");
