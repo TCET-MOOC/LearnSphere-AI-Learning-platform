@@ -94,6 +94,8 @@ export const STATE_CONTRACTS: readonly StateContract[] = [
   { id: 'STATE-settings-student', title: 'Student settings (W7-12)', role: 'student', route: '/student/settings', ready: '.settings-card' },
   { id: 'STATE-settings-teacher', title: 'Teacher settings (W7-12)', role: 'teacher', route: '/teacher/settings', ready: '.settings-card' },
   { id: 'STATE-settings-admin', title: 'Admin settings (W7-12)', role: 'admin', route: '/admin/settings', ready: '.settings-card' },
+  // W8-14 (spec §11.1): SCR-12 public state — a signed-out visitor on /courses/:id with the landing top bar.
+  { id: 'STATE-course-public', title: 'Public course page (SCR-12 public state, W8-14)', role: 'public', route: '/courses/1', ready: '.overview-title' },
 ];
 
 test.describe.configure({ mode: 'parallel' });

@@ -1,8 +1,21 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Course, CourseStatus } from '@core/models/course.model';
 import { TEACHER_COURSES_COURSE_MANAGEMENT_COURSE_EDITOR_UI } from '@core/content/teacher-courses-course-management-course-editor.ui';
+
+/** W8-14: one entry per line; empty lines dropped. */
+function toLines(text: string | null | undefined): string[] {
+  return (text ?? '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
+}
+
+/** W8-14 (spec §11.3): at most 10 entries of at most 160 characters. */
+function overviewLines(control: AbstractControl): ValidationErrors | null {
+  const lines = toLines(control.value);
+  if (lines.length > 10) return { tooManyEntries: true };
+  if (lines.some((l) => l.length > 160)) return { entryTooLong: true };
+  return null;
+}
 
 /**
  * CourseEditorComponent is the reactive form for creating/editing a course's
@@ -41,6 +54,47 @@ import { TEACHER_COURSES_COURSE_MANAGEMENT_COURSE_EDITOR_UI } from '@core/conten
         <input type="number" min="0" formControlName="price" />
       </label>
 
+      <ng-container *ngIf="isEditMode">
+        <h3 class="full overview-heading">{{ ui.overviewHeading }}</h3>
+        <label class="full">
+          {{ ui.subtitle }}
+          <input type="text" formControlName="subtitle" maxlength="160" />
+        </label>
+        <label>
+          {{ ui.level }}
+          <select formControlName="level">
+            <option [ngValue]="null">{{ ui.levelNone }}</option>
+            <option value="BEGINNER">{{ ui.levelBeginner }}</option>
+            <option value="INTERMEDIATE">{{ ui.levelIntermediate }}</option>
+            <option value="ADVANCED">{{ ui.levelAdvanced }}</option>
+            <option value="ALL_LEVELS">{{ ui.levelAll }}</option>
+          </select>
+        </label>
+        <label>
+          {{ ui.language }}
+          <input type="text" formControlName="language" maxlength="35" />
+        </label>
+        <label class="full">
+          {{ ui.learningOutcomes }}
+          <textarea formControlName="learningOutcomes" rows="4"></textarea>
+        </label>
+        <label class="full">
+          {{ ui.requirements }}
+          <textarea formControlName="requirements" rows="3"></textarea>
+        </label>
+        <label class="full">
+          {{ ui.targetAudience }}
+          <textarea formControlName="targetAudience" rows="3"></textarea>
+        </label>
+        <label class="full">
+          {{ ui.previewItem }}
+          <select formControlName="previewContentId">
+            <option [ngValue]="null">{{ ui.previewNone }}</option>
+            <option *ngFor="let v of previewOptions" [ngValue]="v.contentId">{{ v.title }}</option>
+          </select>
+        </label>
+      </ng-container>
+
       <label *ngIf="isEditMode">
         {{ ui.status }}
         <select formControlName="status">
@@ -76,7 +130,8 @@ import { TEACHER_COURSES_COURSE_MANAGEMENT_COURSE_EDITOR_UI } from '@core/conten
       font-weight: 600;
       color: var(--text-secondary);
     }
-    label.full { grid-column: 1 / -1; }
+    label.full, .full { grid-column: 1 / -1; }
+    .overview-heading { margin: 8px 0 0; font-size: 14px; color: var(--text-primary); }
     input, textarea, select {
       border: 1px solid var(--border-color);
       border-radius: var(--border-radius-md);
@@ -107,7 +162,9 @@ export class CourseEditorComponent implements OnChanges {
   protected readonly ui = TEACHER_COURSES_COURSE_MANAGEMENT_COURSE_EDITOR_UI;
   @Input() course: Course | null = null;
   @Input() saving = false;
-  @Output() save = new EventEmitter<Partial<Course>>();
+  /** W8-14: the course's own VIDEO items, offered as the free preview (BR-28). */
+  @Input() previewOptions: { contentId: number; title: string }[] = [];
+  @Output() save = new EventEmitter<Partial<Course> & Record<string, unknown>>();
 
   form: FormGroup;
 
@@ -118,7 +175,14 @@ export class CourseEditorComponent implements OnChanges {
       department: ['', Validators.required],
       thumbnail: [''],
       price: [0, [Validators.required, Validators.min(0)]],
-      status: ['DRAFT']
+      status: ['DRAFT'],
+      subtitle: ['', Validators.maxLength(160)],
+      level: [null],
+      language: ['en', [Validators.maxLength(35), Validators.pattern(/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)]],
+      learningOutcomes: ['', overviewLines],
+      requirements: ['', overviewLines],
+      targetAudience: ['', overviewLines],
+      previewContentId: [null]
     });
   }
 
@@ -136,13 +200,23 @@ export class CourseEditorComponent implements OnChanges {
         price: this.course.price,
         status: this.course.status
       });
+      const c = this.course as Course & Record<string, unknown>;
+      this.form.patchValue({
+        subtitle: (c['subtitle'] as string) ?? '',
+        level: c['level'] ?? null,
+        language: (c['language'] as string) || 'en',
+        learningOutcomes: ((c['learningOutcomes'] as string[]) ?? []).join('\n'),
+        requirements: ((c['requirements'] as string[]) ?? []).join('\n'),
+        targetAudience: ((c['targetAudience'] as string[]) ?? []).join('\n'),
+        previewContentId: c['previewContentId'] ?? null
+      });
     }
   }
 
   onSubmit(): void {
     if (this.form.invalid) return;
     const value = this.form.value;
-    const payload: Partial<Course> = {
+    const payload: Partial<Course> & Record<string, unknown> = {
       title: value.title,
       description: value.description,
       department: value.department,
@@ -151,6 +225,15 @@ export class CourseEditorComponent implements OnChanges {
     };
     if (this.isEditMode) {
       payload.status = value.status as CourseStatus;
+    }
+    if (this.isEditMode) {
+      payload['subtitle'] = (value.subtitle ?? '').trim();
+      payload['level'] = value.level ?? null;
+      payload['language'] = (value.language ?? '').trim() || 'en';
+      payload['learningOutcomes'] = toLines(value.learningOutcomes);
+      payload['requirements'] = toLines(value.requirements);
+      payload['targetAudience'] = toLines(value.targetAudience);
+      payload['previewContentId'] = value.previewContentId ?? null;
     }
     this.save.emit(payload);
   }

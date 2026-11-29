@@ -21,6 +21,8 @@ export const routes: Routes = [
   { path: 'verify/certificate/:code', redirectTo: '/verify-certificate/:code' },
   { path: 'payment/checkout/:courseId', loadComponent: () => import('./features/payment/checkout.component').then((m) => m.CheckoutComponent), canActivate: [authGuard] },
   { path: 'payment/success', loadComponent: () => import('./features/payment/payment-success.component').then((m) => m.PaymentSuccessComponent), canActivate: [authGuard] },
+  // W8-14 (spec §11.1; A-29): public course page for signed-out visitors (SCR-12 public state).
+  { path: 'courses/:id', loadComponent: () => import('./features/public/course/public-course.component').then((m) => m.PublicCourseComponent) },
   {
     path: 'student',
     loadChildren: () => import('./features/student/student.routes').then((m) => m.STUDENT_ROUTES),

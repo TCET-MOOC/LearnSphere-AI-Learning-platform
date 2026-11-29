@@ -51,7 +51,9 @@ export class App {
         this.isStandalonePage = 
           cleanUrl === '/' || 
           cleanUrl.includes('/login') || 
-          cleanUrl.includes('/register');
+          cleanUrl.includes('/register') ||
+          // W8-14: public course page has its own (landing) top bar, outside the role shell.
+          /^\/courses\/\d+$/.test(cleanUrl);
 
         this.isFocusRoute = /\/lectures\/|\/player(\/|$)/.test(cleanUrl);
 

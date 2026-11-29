@@ -27,6 +27,8 @@ const MATRIX: Record<string, { scr: string; alias?: true }> = {
   'verify/certificate/:code': { scr: 'SCR-06', alias: true },
   'payment/checkout/:courseId': { scr: 'SCR-07' },
   'payment/success': { scr: 'SCR-08' },
+  // W8-14: SCR-12 public state (spec §11.1) for signed-out visitors.
+  'courses/:id': { scr: 'SCR-12' },
 
   student: { scr: 'SCR-10', alias: true },
   'student/dashboard': { scr: 'SCR-10' },

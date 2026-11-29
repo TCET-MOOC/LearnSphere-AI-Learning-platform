@@ -102,6 +102,17 @@ export const COURSES = [
     completedLecturesCount: 5,
     progressPercent: 42,
     completed: false,
+    // W8-10: overview, server stats and instructor summary (used by the public page, W8-14).
+    subtitle: 'From linear models to production pipelines',
+    level: 'INTERMEDIATE',
+    language: 'en',
+    learningOutcomes: ['Train and evaluate supervised models', 'Track experiments and compare runs', 'Ship a model behind an API'],
+    requirements: ['Python basics', 'First-year linear algebra'],
+    targetAudience: ['Second- and third-year engineering students'],
+    previewContentId: 101,
+    updatedAt: '2026-10-12T09:00:00Z',
+    stats: { enrolledCount: 412, totalVideoSeconds: 30240, itemCount: 12, ratingAverage: 4.8, ratingCount: 96 },
+    instructor: { id: 2, name: 'Meera Iyer', avatarUrl: null, headline: 'Machine learning lecturer' },
   },
   {
     id: 2,
@@ -992,6 +1003,38 @@ function resolveFixture(path: string): unknown {
   }
   if (/^\/courses\/\d+\/discussion$/.test(path)) {
     return DISCUSSION_POSTS;
+  }
+  // W8-11/W8-12/W8-13: public outline, instructor profile and the preview descriptor.
+  if (/^\/courses\/\d+\/outline$/.test(path)) {
+    return {
+      courseId: 1,
+      modules: [
+        { moduleId: 1, title: 'Foundations', position: 1, items: [
+          { contentId: 101, title: 'What machine learning is (and is not)', type: 'VIDEO', durationSeconds: 840, position: 1, isPreview: true },
+          { contentId: 102, title: 'Linear regression from scratch', type: 'VIDEO', durationSeconds: 1620, position: 2, isPreview: false },
+          { contentId: 103, title: 'Lecture notes', type: 'PDF', durationSeconds: 0, position: 3, isPreview: false },
+        ] },
+        { moduleId: 2, title: 'Evaluation and shipping', position: 2, items: [
+          { contentId: 104, title: 'Cross-validation done right', type: 'VIDEO', durationSeconds: 1500, position: 1, isPreview: false },
+        ] },
+      ],
+    };
+  }
+  if (/^\/instructors\/\d+$/.test(path)) {
+    return {
+      id: 2, name: 'Meera Iyer', avatarUrl: null, headline: 'Machine learning lecturer',
+      bio: 'Teaches applied machine learning and data systems.', department: 'Computer Science',
+      college: 'Thakur College of Engineering and Technology',
+      stats: { liveCourses: 2, studentsTaught: 600, ratingAverage: 4.8, ratingCount: 137 },
+      courses: [
+        { id: 1, title: 'Applied Machine Learning', subtitle: 'From linear models to production pipelines', thumbnail: null, level: 'INTERMEDIATE', price: 1299, department: 'Computer Science' },
+        { id: 2, title: 'Design Systems in Practice', subtitle: null, thumbnail: null, level: null, price: 0, department: 'Design' },
+      ],
+    };
+  }
+  if (/^\/contents\/101\/playback$/.test(path)) {
+    return { contentId: 101, title: 'What machine learning is (and is not)', contentType: 'VIDEO', sourceType: 'YOUTUBE',
+      durationSeconds: 840, providerVideoId: 'preview0001', embedUrl: 'about:blank', streamUrl: null, expiresAt: null };
   }
   if (/^\/courses\/\d+\/feedback$/.test(path)) {
     return [

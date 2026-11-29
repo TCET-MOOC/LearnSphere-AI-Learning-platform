@@ -1,4 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef, ViewChild } from '@angular/core';
+import { forkJoin, of } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -82,8 +84,28 @@ export class CourseManagementComponent implements OnInit {
     return !!this.courseId;
   }
 
+  /** W8-14: the course's own VIDEO items, offered as the free preview in the editor. */
+  previewOptions: { contentId: number; title: string }[] = [];
+
+  loadPreviewOptions(): void {
+    if (!this.courseId) return;
+    this.apiService.get<{ moduleId?: number; id?: number }[]>(`/courses/${this.courseId}/modules`).pipe(
+      switchMap((modules) => (modules ?? []).length === 0 ? of([] as { contentId: number; title: string; contentType: string }[][])
+        : forkJoin((modules ?? []).map((m) =>
+            this.apiService.get<{ contentId: number; title: string; contentType: string }[]>(`/modules/${m.moduleId ?? m.id}/contents`)
+              .pipe(catchError(() => of([])))))),
+      catchError(() => of([] as { contentId: number; title: string; contentType: string }[][]))
+    ).subscribe((lists) => {
+      this.previewOptions = lists.flat()
+        .filter((c) => (c.contentType ?? '').toUpperCase() === 'VIDEO')
+        .map((c) => ({ contentId: c.contentId, title: c.title }));
+      this.cdr.markForCheck();
+    });
+  }
+
   load(): void {
     if (!this.courseId) return;
+    this.loadPreviewOptions();
     this.loading = true;
     this.cdr.markForCheck();
     this.teacherService.getCourse(this.courseId).subscribe({

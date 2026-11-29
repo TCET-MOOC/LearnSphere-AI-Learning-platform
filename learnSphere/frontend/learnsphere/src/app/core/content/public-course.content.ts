@@ -1,0 +1,35 @@
+/** Copy for the public course page (SCR-12 public state, W8-14; spec §11.1). */
+export const PUBLIC_COURSE = {
+  loading: 'Loading course…',
+  notFound: 'This course is not available.',
+  backHome: 'Back to LearnSphere',
+  levels: {
+    BEGINNER: 'Beginner',
+    INTERMEDIATE: 'Intermediate',
+    ADVANCED: 'Advanced',
+    ALL_LEVELS: 'All levels',
+  },
+  stats: {
+    students: (n: number) => `${n} ${n === 1 ? 'student' : 'students'}`,
+    items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
+    reviews: (n: number) => `(${n} ${n === 1 ? 'review' : 'reviews'})`,
+    updated: 'Last updated',
+    language: 'Language',
+  },
+  free: 'Free',
+  enrol: 'Enrol now',
+  buy: 'Buy course',
+  preview: 'Preview',
+  closePreview: 'Close preview',
+  previewUnavailable: 'The preview could not be loaded.',
+  sections: {
+    learn: "What you'll learn",
+    requirements: 'Requirements',
+    audience: 'Who this course is for',
+    curriculum: 'Course content',
+    instructor: 'Instructor',
+    reviews: 'Reviews',
+  },
+  noReviews: 'No reviews yet.',
+  viewProfile: 'View profile',
+} as const;

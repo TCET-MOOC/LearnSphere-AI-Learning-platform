@@ -57,6 +57,20 @@ describe('CourseManagementComponent YouTube import (W8-04)', () => {
     expect(notify.error).toHaveBeenCalledWith('The YouTube quota is used up for now.');
   });
 
+  it('offers the course videos as preview options (W8-14)', () => {
+    setUp(vi.fn());
+    const get = vi.fn((url: string) => {
+      if (url === '/courses/7/modules') return of([{ moduleId: 1 }, { moduleId: 2 }]);
+      if (url === '/modules/1/contents') return of([{ contentId: 71, title: 'Intro', contentType: 'VIDEO' }, { contentId: 72, title: 'Notes', contentType: 'PDF' }]);
+      return of([{ contentId: 73, title: 'Deep dive', contentType: 'VIDEO' }]);
+    });
+    (component as unknown as { apiService: { get: typeof get } }).apiService.get = get;
+
+    component.loadPreviewOptions();
+
+    expect(component.previewOptions).toEqual([{ contentId: 71, title: 'Intro' }, { contentId: 73, title: 'Deep dive' }]);
+  });
+
   it('shows the server problem detail when the preview fails', () => {
     setUp(vi.fn(() => throwError(() => ({ error: { code: 'UNPROCESSABLE', detail: 'No public videos were found.' } }))));
 

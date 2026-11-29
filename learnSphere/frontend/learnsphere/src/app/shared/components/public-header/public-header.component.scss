@@ -1,0 +1,61 @@
+/* W8-14: header styles copied from features/landing/landing.component.scss (same approved design). */
+:host { display: block; font-family: var(--font-body); }
+.nav-link { font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.7); cursor: pointer; text-decoration: none; transition: color 0.2s; }
+.nav-link:hover { color: var(--text-landing-white); }
+.desktop-nav {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+
+  @media (max-width: 768px) {
+    display: none !important;
+  }
+}
+
+.mobile-menu-btn {
+  display: none;
+
+  @media (max-width: 768px) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+/* Top bar (approved 360 px redesign, 2026-11-02): below 600 px the bar shows the logo,
+   one short "Sign up" and the menu; "Log in" lives in the drawer. */
+.landing-header {
+  padding: 0 28px;
+
+  @media (max-width: 599px) {
+    padding: 0 16px;
+  }
+}
+
+.bar-actions {
+  gap: 12px;
+  flex-shrink: 0;
+
+  @media (max-width: 599px) {
+    gap: 8px;
+  }
+}
+
+.bar-cta { white-space: nowrap; }
+
+.bar-cta--phone { display: none; }
+
+@media (max-width: 599px) {
+  .bar-cta--wide { display: none; }
+  .bar-cta--phone { display: inline-block; }
+}
+
+.drawer-actions {
+  display: none;
+
+  @media (max-width: 599px) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding-top: 8px;
+  }
+}

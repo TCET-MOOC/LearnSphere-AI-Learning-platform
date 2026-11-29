@@ -1,0 +1,142 @@
+<app-public-header></app-public-header>
+
+<main class="public-course">
+  @if (loading) {
+    <p class="state-note">{{ copy.loading }}</p>
+  } @else if (notFound || !course) {
+    <section class="card state-card">
+      <h1 class="state-title">{{ copy.notFound }}</h1>
+      <a routerLink="/" class="btn btn--primary">{{ copy.backHome }}</a>
+    </section>
+  } @else {
+    <section class="card overview">
+      <p class="overview-meta">
+        @if (course.department) { <span>{{ course.department }}</span> }
+        @if (levelLabel) { <span class="pill">{{ levelLabel }}</span> }
+      </p>
+      <h1 class="overview-title">{{ course.title }}</h1>
+      @if (course.subtitle) { <p class="overview-subtitle">{{ course.subtitle }}</p> }
+
+      <ul class="overview-stats">
+        @if (hasRating) {
+          <li class="course-rating">★ <strong>{{ course.stats.ratingAverage }}</strong> {{ copy.stats.reviews(course.stats.ratingCount) }}</li>
+        }
+        <li>{{ copy.stats.students(course.stats.enrolledCount) }}</li>
+        <li>{{ formatLength(course.stats.totalVideoSeconds) }}</li>
+        <li>{{ copy.stats.items(course.stats.itemCount) }}</li>
+        <li>{{ copy.stats.language }}: {{ course.language }}</li>
+        @if (course.updatedAt) { <li>{{ copy.stats.updated }} {{ course.updatedAt | date: 'MMM y' }}</li> }
+      </ul>
+
+      <div class="overview-actions">
+        <span class="price tnum">{{ isPaid ? ('₹' + (course.price | number: '1.0-0')) : copy.free }}</span>
+        <button type="button" class="btn btn--primary enrol-btn" (click)="startEnrolment()">
+          {{ isPaid ? copy.buy : copy.enrol }}
+        </button>
+      </div>
+    </section>
+
+    @if (course.learningOutcomes.length > 0) {
+      <section class="card">
+        <h2 class="section-title">{{ copy.sections.learn }}</h2>
+        <ul class="check-list">
+          @for (item of course.learningOutcomes; track $index) { <li>{{ item }}</li> }
+        </ul>
+      </section>
+    }
+
+    @if (outline && outline.modules.length > 0) {
+      <section class="card">
+        <h2 class="section-title">{{ copy.sections.curriculum }}</h2>
+        @for (module of outline.modules; track module.moduleId) {
+          <div class="outline-module">
+            <h3 class="outline-module-title">{{ module.title }}</h3>
+            <ul class="outline-items">
+              @for (item of module.items; track item.contentId) {
+                <li class="outline-item">
+                  <span class="outline-item-title">{{ item.title }}</span>
+                  <span class="outline-item-meta">
+                    @if (item.isPreview) {
+                      <button type="button" class="btn preview-btn" (click)="openPreview(item)">{{ copy.preview }}</button>
+                    }
+                    @if (item.durationSeconds > 0) { <span class="tnum">{{ formatLength(item.durationSeconds) }}</span> }
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+    }
+
+    @if (course.requirements.length > 0) {
+      <section class="card">
+        <h2 class="section-title">{{ copy.sections.requirements }}</h2>
+        <ul class="plain-list">
+          @for (item of course.requirements; track $index) { <li>{{ item }}</li> }
+        </ul>
+      </section>
+    }
+
+    @if (course.targetAudience.length > 0) {
+      <section class="card">
+        <h2 class="section-title">{{ copy.sections.audience }}</h2>
+        <ul class="plain-list">
+          @for (item of course.targetAudience; track $index) { <li>{{ item }}</li> }
+        </ul>
+      </section>
+    }
+
+    @if (course.instructor) {
+      <section class="card instructor-card">
+        <h2 class="section-title">{{ copy.sections.instructor }}</h2>
+        <div class="instructor-row">
+          @if (course.instructor.avatarUrl) {
+            <img class="instructor-avatar" [src]="course.instructor.avatarUrl" alt="" />
+          } @else {
+            <span class="instructor-avatar instructor-avatar--initials" aria-hidden="true">{{ course.instructor.name.charAt(0) }}</span>
+          }
+          <div>
+            <a class="instructor-link" [routerLink]="['/instructors', course.instructor.id]">{{ course.instructor.name }}</a>
+            @if (course.instructor.headline) { <p class="instructor-headline">{{ course.instructor.headline }}</p> }
+            @if (instructor?.college) { <p class="instructor-college">{{ instructor?.college }}</p> }
+          </div>
+        </div>
+        @if (instructor?.bio) { <p class="instructor-bio">{{ instructor?.bio }}</p> }
+      </section>
+    }
+
+    <section class="card">
+      <h2 class="section-title">{{ copy.sections.reviews }}</h2>
+      @if (reviews.length === 0) {
+        <p class="state-note">{{ copy.noReviews }}</p>
+      } @else {
+        <ul class="reviews">
+          @for (review of reviews; track $index) {
+            <li class="review">
+              <span class="review-rating" aria-hidden="true">{{ '★'.repeat(review.rating) }}</span>
+              @if (review.message) { <p class="review-message">{{ review.message }}</p> }
+              @if (review.userName) { <span class="review-author">{{ review.userName }}</span> }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  @if (previewUrl || previewStream || previewError) {
+    <div class="preview-backdrop" (click)="closePreview()">
+      <div class="preview-dialog" role="dialog" aria-modal="true" [attr.aria-label]="copy.preview" (click)="$event.stopPropagation()">
+        <button type="button" class="btn preview-close" (click)="closePreview()">{{ copy.closePreview }}</button>
+        @if (previewUrl) {
+          <iframe class="preview-frame" [src]="previewUrl" [title]="copy.preview"
+                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        } @else if (previewStream) {
+          <video class="preview-frame" [src]="previewStream" controls></video>
+        } @else {
+          <p class="state-note">{{ copy.previewUnavailable }}</p>
+        }
+      </div>
+    </div>
+  }
+</main>

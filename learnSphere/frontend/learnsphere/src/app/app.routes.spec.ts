@@ -23,6 +23,7 @@ const EXPECTED: Row[] = [
   ['verify/certificate/:code', '->verify-certificate/:code'],
   ['payment/checkout/:courseId', 'CheckoutComponent', 'authGuard', ''],
   ['payment/success', 'PaymentSuccessComponent', 'authGuard', ''],
+  ['courses/:id', 'PublicCourseComponent', '', ''],
   ['student', '->student/dashboard'],
   ['student/dashboard', 'DashboardComponent', 'authGuard,roleGuard', 'STUDENT'],
   ['student/courses', 'CoursesComponent', 'authGuard,roleGuard', 'STUDENT'],

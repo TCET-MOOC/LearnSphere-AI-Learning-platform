@@ -39,7 +39,7 @@
 
   <section class="card" *ngIf="!loading">
     <h2>Course details</h2>
-    <app-course-editor [course]="course" [saving]="saving" (save)="onSave($event)"></app-course-editor>
+    <app-course-editor [course]="course" [saving]="saving" [previewOptions]="previewOptions" (save)="onSave($event)"></app-course-editor>
   </section>
 
   <section class="card" *ngIf="!loading && isEditMode && courseId">
