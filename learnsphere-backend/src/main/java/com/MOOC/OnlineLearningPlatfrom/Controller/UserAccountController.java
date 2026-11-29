@@ -56,6 +56,10 @@ public class UserAccountController {
     public static class UpdateProfileRequest {
         private String fullName;
         private String bio;
+        /** W8-12: teachers only, <= 120 characters (A-29). */
+        private String headline;
+        public String getHeadline() { return headline; }
+        public void setHeadline(String headline) { this.headline = headline; }
         private String avatarUrl;
 
         public String getFullName() { return fullName; }
@@ -72,11 +76,22 @@ public class UserAccountController {
             @RequestBody UpdateProfileRequest request,
             @AuthenticationPrincipal CustomUserDetails principal) {
         UserAccount user = currentUser(principal);
+        String headline = null;
+        if (request.getHeadline() != null) {
+            if (roleNames(user.getUserId()).stream().noneMatch(r -> r.equalsIgnoreCase("TEACHER"))) {
+                throw new com.MOOC.OnlineLearningPlatfrom.Exception.BadRequestException("Only teachers have a headline.");
+            }
+            headline = request.getHeadline().trim();
+            if (headline.length() > 120) {
+                throw new com.MOOC.OnlineLearningPlatfrom.Exception.BadRequestException("headline is limited to 120 characters.");
+            }
+        }
         UserAccount updated = userAccountService.updateOwnProfile(
                 user.getUserId(),
                 request.getFullName(),
                 request.getBio(),
-                request.getAvatarUrl());
+                request.getAvatarUrl(),
+                headline);
         return privateNoStore(UserResponseDto.from(updated, roleNames(updated.getUserId())));
     }
 

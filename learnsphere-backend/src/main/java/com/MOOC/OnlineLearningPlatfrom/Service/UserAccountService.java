@@ -12,4 +12,9 @@ public interface UserAccountService {
      * accepted here; those belong to the admin/auth flows.
      */
     UserAccount updateOwnProfile(Long id, String fullName, String bio, String avatarUrl);
+
+    /** W8-12: as above plus the teacher headline (null = unchanged, blank = cleared). */
+    default UserAccount updateOwnProfile(Long id, String fullName, String bio, String avatarUrl, String headline) {
+        return updateOwnProfile(id, fullName, bio, avatarUrl);
+    }
 }

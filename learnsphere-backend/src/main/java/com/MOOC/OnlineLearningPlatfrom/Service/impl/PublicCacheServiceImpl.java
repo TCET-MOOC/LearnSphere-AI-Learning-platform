@@ -176,6 +176,26 @@ public class PublicCacheServiceImpl implements PublicCacheService {
                 + "-" + Integer.toHexString(data.hashCode()) + "\"");
     }
 
+    private final Cache<Long, com.MOOC.OnlineLearningPlatfrom.Service.InstructorProfileService.Profile> instructorCache = Caffeine.newBuilder()
+            .expireAfterWrite(60, TimeUnit.SECONDS)
+            .maximumSize(1000)
+            .build();
+
+    @Override
+    public CacheResult<com.MOOC.OnlineLearningPlatfrom.Service.InstructorProfileService.Profile> getInstructorProfile(
+            Long teacherId, Supplier<com.MOOC.OnlineLearningPlatfrom.Service.InstructorProfileService.Profile> loader) {
+        com.MOOC.OnlineLearningPlatfrom.Service.InstructorProfileService.Profile data = instructorCache.get(teacherId, k -> loader.get());
+        return new CacheResult<>(data, "\"instructor-" + teacherId + "-g" + getGeneration("instructor:" + teacherId)
+                + "-" + Integer.toHexString(data.hashCode()) + "\"");
+    }
+
+    @Override
+    public void invalidateInstructor(Long teacherId) {
+        if (teacherId == null) return;
+        instructorCache.invalidate(teacherId);
+        bumpGeneration("instructor:" + teacherId);
+    }
+
     private final Cache<Integer, List<com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto>> trendingCache = Caffeine.newBuilder()
             .expireAfterWrite(60, TimeUnit.SECONDS)
             .maximumSize(32)

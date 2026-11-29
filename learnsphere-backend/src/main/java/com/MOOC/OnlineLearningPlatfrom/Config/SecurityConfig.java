@@ -102,6 +102,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/courses/*/threads", "/api/threads/**", "/api/posts/**",
                                 "/api/courses/*/announcements", "/api/announcements", "/api/announcements/**").authenticated()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/courses", "/api/courses/**").permitAll()
+                        // W8-12: public instructor profile (SCR-62).
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/instructors/*").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/certificates/verify/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/contents/*/stream").permitAll()
                         .requestMatchers("/api/users/me").authenticated()

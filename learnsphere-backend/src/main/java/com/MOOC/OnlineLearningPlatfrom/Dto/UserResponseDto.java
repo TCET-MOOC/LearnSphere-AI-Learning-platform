@@ -18,6 +18,8 @@ public class UserResponseDto {
     private String departmentName;
     private String avatarUrl;
     private String bio;
+    /** W8-12: teacher headline (public on the instructor profile). */
+    private String headline;
     private String status;
     private boolean twoFactorEnabled;
     private boolean bankAccountLinked;
@@ -46,6 +48,7 @@ public class UserResponseDto {
         }
         dto.avatarUrl = user.getAvatarUrl();
         dto.bio = user.getBio();
+        dto.headline = user.getHeadline();
         dto.status = user.getStatus() != null ? user.getStatus().name() : null;
         dto.isActive = user.isActive();
         dto.twoFactorEnabled = Boolean.TRUE.equals(user.isTwoFactorEnabled());
@@ -72,6 +75,7 @@ public class UserResponseDto {
     public String getDepartmentName() { return departmentName; }
     public String getAvatarUrl() { return avatarUrl; }
     public String getBio() { return bio; }
+    public String getHeadline() { return headline; }
     public String getStatus() { return status; }
     public boolean isTwoFactorEnabled() { return twoFactorEnabled; }
     public boolean isBankAccountLinked() { return bankAccountLinked; }

@@ -30,9 +30,11 @@ public class PublicReadInvalidationListener {
     @PostRemove
     public void changed(Object entity) {
         Long courseId = courseIdOf(entity);
+        Long teacherId = teacherIdOf(entity);
         afterCommit(() -> {
             if (!(entity instanceof Course)) publicCacheService.invalidateTrending();
             if (courseId != null) publicCacheService.invalidateCourse(courseId);
+            if (teacherId != null) publicCacheService.invalidateInstructor(teacherId);
         });
     }
 
@@ -41,6 +43,14 @@ public class PublicReadInvalidationListener {
         if (entity instanceof Enrollment e) return e.getCourse() == null ? null : e.getCourse().getId();
         if (entity instanceof Feedback f) return f.getCourseId();
         return null;
+    }
+
+    /** The course's teacher (read while the session is open; the id needs no proxy initialisation). */
+    private static Long teacherIdOf(Object entity) {
+        Course course = entity instanceof Course c ? c
+                : entity instanceof Enrollment e ? e.getCourse()
+                : entity instanceof Feedback f ? f.getCourse() : null;
+        return course == null || course.getTeacher() == null ? null : course.getTeacher().getUserId();
     }
 
     private static void afterCommit(Runnable action) {

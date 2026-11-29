@@ -52,6 +52,11 @@ public interface PublicCacheService {
     /** W8-11: public outline of a LIVE course (≤ 60 s); cleared by invalidateCourse. */
     CacheResult<CourseOutlineService.Outline> getCourseOutline(Long courseId, Supplier<CourseOutlineService.Outline> loader);
 
+    /** W8-12: public instructor profile (≤ 60 s). */
+    CacheResult<InstructorProfileService.Profile> getInstructorProfile(Long teacherId, Supplier<InstructorProfileService.Profile> loader);
+
+    void invalidateInstructor(Long teacherId);
+
     /** W8-06: trending snapshot (≤ 60 s) for one limit. */
     CacheResult<List<com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto>> getTrending(
             int limit, Supplier<List<com.MOOC.OnlineLearningPlatfrom.Dto.TrendingCourseDto>> loader);

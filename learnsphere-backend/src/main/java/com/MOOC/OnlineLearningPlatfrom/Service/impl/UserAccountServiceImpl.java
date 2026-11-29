@@ -12,6 +12,35 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     private final UserAccountRepository userAccountRepository;
 
+    private com.MOOC.OnlineLearningPlatfrom.Service.PublicCacheService publicCacheService;
+
+    /** W8-12: public profile/course caches show the teacher's name, avatar, bio and headline. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPublicCacheService(@org.springframework.context.annotation.Lazy com.MOOC.OnlineLearningPlatfrom.Service.PublicCacheService publicCacheService) {
+        this.publicCacheService = publicCacheService;
+    }
+
+    @Override
+    @Transactional
+    public UserAccount updateOwnProfile(Long id, String fullName, String bio, String avatarUrl, String headline) {
+        UserAccount saved = updateOwnProfile(id, fullName, bio, avatarUrl);
+        if (headline != null) {
+            saved.setHeadline(headline.isBlank() ? null : headline);
+            saved = userAccountRepository.save(saved);
+        }
+        if (publicCacheService != null) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            publicCacheService.invalidateInstructor(id);
+                            publicCacheService.invalidateAllCourses();
+                        }
+                    });
+        }
+        return saved;
+    }
+
     public UserAccountServiceImpl(UserAccountRepository userAccountRepository) {
         this.userAccountRepository = userAccountRepository;
     }
