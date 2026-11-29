@@ -4,7 +4,7 @@ College-first learning platform: Angular 21.2 SPA, Spring Boot 3.3.5 backend (Ja
 
 - **Start every session by reading [`TRACKER.md`](TRACKER.md).** It holds status, next steps and deviations. Update it before you finish.
 - The plan: [`Docs/PLAN.md`](Docs/PLAN.md) (assumptions A-01…A-27 in §3). Backlog: [`Docs/plan/waves.md`](Docs/plan/waves.md). Endpoints: [`Docs/plan/api-catalogue.md`](Docs/plan/api-catalogue.md). Data: [`Docs/plan/schema-usage.md`](Docs/plan/schema-usage.md). Audit overlay: [`audit.md`](audit.md) → `AUD-01…AUD-16` in `PLAN.md` §11.
-- Requirement detail: [`Docs/analysis/`](Docs/analysis/). Source material: [`Docs/source/`](Docs/source/). `project-docs-template/` is tooling — context only, never shipped or copied into product code.
+- Requirement detail: [`Docs/analysis/`](Docs/analysis/). Source material: [`Docs/source/`](Docs/source/).
 
 ## Hard rules
 

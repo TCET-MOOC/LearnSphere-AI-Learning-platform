@@ -326,7 +326,6 @@ sequenceDiagram
 ├─ learnsphere-payments-service/ Razorpay microservice
 ├─ learnSphere/frontend/learnsphere/ Angular 21.2 SPA
 ├─ uploads/                      runtime files, gitignored
-├─ project-docs-template/        docs tooling — context only, never shipped
 ├─ .github/workflows/            CI (added in P0-03)
 ├─ docker-compose.yml            local stack (added in P0-05)
 ├─ AGENTS.md                     domain/reference guide
