@@ -143,12 +143,15 @@ public class NvidiaNimService {
                 }
                 return "";
             } else {
-                log.error("NVIDIA NIM API returned error status {}: {}", response.statusCode(), response.body());
-                throw new RuntimeException("NVIDIA NIM API error status: " + response.statusCode() + " -> " + response.body());
+                // W8-01: the body can echo the prompt (lecture text), so only the status is logged.
+                log.error("NVIDIA NIM API returned error status {}", response.statusCode());
+                throw new IllegalStateException("NVIDIA NIM API error status: " + response.statusCode());
             }
+        } catch (IllegalStateException e) {
+            throw e;
         } catch (Exception e) {
-            log.error("Error executing NVIDIA NIM API call", e);
-            throw new RuntimeException(e);
+            log.error("NVIDIA NIM API call failed: {}", e.getClass().getSimpleName());
+            throw new IllegalStateException("NVIDIA NIM API call failed: " + e.getClass().getSimpleName());
         }
     }
 
@@ -195,53 +198,6 @@ public class NvidiaNimService {
         messages.add(userMsg);
 
         return callChatCompletion(messages, 0.3, 1024);
-    }
-
-    /**
-     * Extracts assessment MCQs from lecture transcripts or notes.
-     */
-    public List<Map<String, Object>> extractAssessmentQuestions(String transcriptOrNotes, int count) {
-        String prompt = String.format("""
-            Analyze the following lecture transcript/study notes and generate exactly %d multiple-choice assessment questions.
-            Return ONLY a valid JSON array of objects with the exact schema:
-            [
-              {
-                "question": "The question text?",
-                "options": ["Option A", "Option B", "Option C", "Option D"],
-                "correctIndex": 0,
-                "explanation": "Clear explanation of why this answer is correct."
-              }
-            ]
-
-            Lecture Content:
-            %s
-            """, count, transcriptOrNotes);
-
-        List<Map<String, String>> messages = List.of(
-            Map.of("role", "system", "content", "You are an expert exam creator. Respond only with valid JSON matching the requested schema without markdown backticks or extra commentary."),
-            Map.of("role", "user", "content", prompt)
-        );
-
-        String rawResponse = callChatCompletion(messages, 0.2, 2048);
-        try {
-            // Clean markdown blocks if present
-            String cleaned = rawResponse.trim();
-            if (cleaned.startsWith("```json")) {
-                cleaned = cleaned.substring(7);
-            } else if (cleaned.startsWith("```")) {
-                cleaned = cleaned.substring(3);
-            }
-            if (cleaned.endsWith("```")) {
-                cleaned = cleaned.substring(0, cleaned.length() - 3);
-            }
-            cleaned = cleaned.trim();
-
-            List<Map<String, Object>> questions = objectMapper.readValue(cleaned, List.class);
-            return questions;
-        } catch (Exception e) {
-            log.error("Failed to parse questions JSON from NVIDIA NIM output: {}", rawResponse, e);
-            throw new RuntimeException("Could not parse AI generated questions: " + e.getMessage());
-        }
     }
 
     /**

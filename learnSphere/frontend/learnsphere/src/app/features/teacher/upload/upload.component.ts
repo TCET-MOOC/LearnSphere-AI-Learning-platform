@@ -7,6 +7,17 @@ import { ResourceUploadComponent } from './components/resource-upload.component'
 import { NotificationService } from '@core/services/notification.service';
 import { ApiService } from '@core/services/api.service';
 import { LucideAngularModule } from 'lucide-angular';
+import { TEACHER_UPLOAD_AI } from '@core/content/teacher-upload.content';
+
+/** `POST /ai/extract-questions` response (W8-01). */
+interface AiExtractionResponse {
+  questions: { body: string; options: string[]; correctIndex: number; correctAnswer: string; explanation: string }[];
+  available: boolean;
+  aiPowered: boolean;
+  model: string | null;
+  rejected: number;
+  saved: boolean;
+}
 
 interface UploadedFile {
   url: string;
@@ -68,55 +79,32 @@ export class UploadComponent {
 
     this.extractingAi = true;
 
-    this.apiService.post<{ questions: any[]; aiPowered?: boolean; model?: string }>('/ai/extract-questions', {
+    // W8-01: the server validates and caps the questions; an empty result means none are usable.
+    this.apiService.post<AiExtractionResponse>('/ai/extract-questions', {
       transcript: text,
       count: 3
     }).subscribe({
-      next: (res: { questions: any[]; aiPowered?: boolean; model?: string }) => {
-        if (res.questions && res.questions.length > 0) {
-          this.extractedQuestions = res.questions.map((q: any, idx: number) => ({
-            id: 'ai-q-' + (idx + 1),
-            question: q.question,
-            options: q.options || [],
-            correctIndex: q.correctIndex !== undefined ? q.correctIndex : 0,
-            explanation: q.explanation || '',
-            isApproved: true
-          }));
+      next: (res: AiExtractionResponse) => {
+        this.extractedQuestions = (res.questions ?? []).map((q, idx) => ({
+          id: 'ai-q-' + (idx + 1),
+          question: q.body,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          explanation: q.explanation || '',
+          isApproved: true
+        }));
+        if (this.extractedQuestions.length > 0) {
           const poweredBy = res.aiPowered ? ` (Powered by ${res.model || 'NVIDIA NIM'})` : '';
           this.notificationService.success(`AI extracted ${this.extractedQuestions.length} candidate questions!${poweredBy}`);
+        } else {
+          this.notificationService.info(res.available ? TEACHER_UPLOAD_AI.noneUsable : TEACHER_UPLOAD_AI.unavailable);
         }
         this.extractingAi = false;
       },
       error: () => {
-        // Local Fallback
-        this.extractedQuestions = [
-          {
-            id: 'q1',
-            question: 'What is the time complexity of Dijkstra\'s algorithm when implemented using a binary min-heap / priority queue?',
-            options: ['O(V^2)', 'O((V + E) log V)', 'O(V * E)', 'O(V + E)'],
-            correctIndex: 1,
-            explanation: 'Each vertex extraction takes O(log V) and edge relaxation updates the heap in O(log V), giving O((V + E) log V).',
-            isApproved: true
-          },
-          {
-            id: 'q2',
-            question: 'Which algorithmic paradigm does Dijkstra\'s shortest path algorithm strictly follow?',
-            options: ['Greedy Approach', 'Dynamic Programming', 'Divide and Conquer', 'Backtracking'],
-            correctIndex: 0,
-            explanation: 'Dijkstra chooses the locally optimal unvisited vertex with the minimum distance at each step.',
-            isApproved: true
-          },
-          {
-            id: 'q3',
-            question: 'Does standard Dijkstra\'s algorithm produce correct shortest paths on graphs with negative edge weights?',
-            options: ['Yes, always', 'No, it may yield incorrect distances', 'Only for directed acyclic graphs', 'Yes, if normalized'],
-            correctIndex: 1,
-            explanation: 'Standard Dijkstra assumes edge weights are non-negative. Bellman-Ford must be used for graphs with negative weights.',
-            isApproved: true
-          }
-        ];
+        this.extractedQuestions = [];
         this.extractingAi = false;
-        this.notificationService.success('Extracted 3 candidate assessment questions!');
+        this.notificationService.info(TEACHER_UPLOAD_AI.unavailable);
       }
     });
   }

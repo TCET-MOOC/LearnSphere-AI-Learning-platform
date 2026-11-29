@@ -336,7 +336,7 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 
 | Method | Path | Perm | Target | Notes |
 |---|---|---|---|---|
-| POST | `/api/ai/extract-questions` | teacher | Harden |  |
+| POST | `/api/ai/extract-questions` | teacher | Live (W8-01) | `TEACHER`/`ADMIN` only. Body `{transcript ≤ 20,000 chars, count 1–10 (default 3), testId?}`; 400 outside those bounds. With `testId`, `requireTestStaff` runs before the model call (non-owner → 404), and valid items are saved as MCQ `questions` (options in `extra`, `correctAnswer` = chosen option, 1 mark) → 201. Each model item must have a question, 2–6 distinct options and an in-range `correctIndex`; others are dropped and counted in `rejected`. Unconfigured/failed model → 200 `{questions: [], available: false}`; no invented questions. E-mails/phone numbers redacted from the prompt; logs carry counts only. `private, no-store` (not cached) |
 | GET | `/api/ai/status` | auth | Live |  |
 | POST | `/api/ai/summarize-transcript` | teacher | Harden |  |
 | POST | `/api/chatbot/ask` | auth | Harden |  |
