@@ -243,11 +243,12 @@ class CourseStateMachineTests extends PostgresIntegrationTest {
         Course draftCourse = createCourse("Secret Draft Course", Course.Status.DRAFT);
         Course pendingCourse = createCourse("Secret Pending Course", Course.Status.PENDING);
 
-        mockMvc.perform(get("/api/courses"))
+        // W8-05: the catalogue is a PageResponse; read its content (largest page).
+        mockMvc.perform(get("/api/courses").param("size", "100"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].title", hasItem(liveCourse.getTitle())))
-                .andExpect(jsonPath("$[*].title", not(hasItem(draftCourse.getTitle()))))
-                .andExpect(jsonPath("$[*].title", not(hasItem(pendingCourse.getTitle()))));
+                .andExpect(jsonPath("$.content[*].title", hasItem(liveCourse.getTitle())))
+                .andExpect(jsonPath("$.content[*].title", not(hasItem(draftCourse.getTitle()))))
+                .andExpect(jsonPath("$.content[*].title", not(hasItem(pendingCourse.getTitle()))));
     }
 
     @Test

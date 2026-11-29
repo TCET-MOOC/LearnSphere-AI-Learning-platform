@@ -8,6 +8,10 @@ import { StudentService } from '../services/student.service';
 import { Course } from '@core/models/course.model';
 import { NotificationService } from '@core/services/notification.service';
 import { LucideAngularModule } from 'lucide-angular';
+import { EXPLORE_CATALOGUE } from '@core/content/explore-catalogue.content';
+
+/** W8-05: catalogue page size. */
+const PAGE_SIZE = 24;
 
 type ExploreFilterKey = 'ALL' | 'FREE' | 'PAID';
 
@@ -26,6 +30,12 @@ export class ExploreComponent implements OnInit, OnDestroy {
   loading = true;
   errorMessage: string | null = null;
   courses: Course[] = [];
+  /** W8-05: total LIVE courses matching the search and price filter (server count). */
+  totalCourses = 0;
+  hasMore = false;
+  loadingMore = false;
+  protected readonly copy = EXPLORE_CATALOGUE;
+  private page = 0;
   enrolledCourseIds = new Set<number>();
   enrollingId: number | null = null;
   searchQuery = '';
@@ -83,18 +93,23 @@ export class ExploreComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.errorMessage = null;
     const q = this.searchQuery.trim();
+    this.page = 0;
     forkJoin({
-      explore: this.studentService.getExploreCourses({ status: 'LIVE', search: q || undefined }),
+      explore: this.studentService.getCataloguePage({ search: q || undefined, price: this.priceFilter(), page: 0, size: PAGE_SIZE }),
       enrolled: this.studentService.getEnrolledCourses()
     }).subscribe({
       next: ({ explore, enrolled }) => {
-        this.courses = explore || [];
+        this.courses = explore?.content ?? [];
+        this.totalCourses = explore?.totalElements ?? 0;
+        this.hasMore = (explore?.page ?? 0) + 1 < (explore?.totalPages ?? 0);
         this.enrolledCourseIds = new Set((enrolled || []).map(c => c.id));
         this.loading = false;
         this.cdr.markForCheck();
       },
       error: () => {
         this.courses = [];
+        this.totalCourses = 0;
+        this.hasMore = false;
         this.loading = false;
         this.errorMessage = 'Could not load course offerings. Please check connection and try again.';
         this.cdr.markForCheck();
@@ -111,18 +126,43 @@ export class ExploreComponent implements OnInit, OnDestroy {
     this.searchSubject.next('');
   }
 
+  /** W8-05: the price filter runs on the server, so changing it reloads the first page. */
   setFilter(filter: ExploreFilterKey): void {
+    if (filter === this.activeFilter) return;
     this.activeFilter = filter;
+    this.loadCatalog();
   }
 
+  /** W8-05: appends the next server page. */
+  showMore(): void {
+    if (!this.hasMore || this.loadingMore) return;
+    this.loadingMore = true;
+    const q = this.searchQuery.trim();
+    this.studentService.getCataloguePage({ search: q || undefined, price: this.priceFilter(), page: this.page + 1, size: PAGE_SIZE })
+      .subscribe({
+        next: (res) => {
+          this.page = res.page;
+          this.courses = [...this.courses, ...res.content];
+          this.totalCourses = res.totalElements;
+          this.hasMore = res.page + 1 < res.totalPages;
+          this.loadingMore = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.loadingMore = false;
+          this.notificationService.error(this.copy.loadMoreFailed);
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  /** Courses on screen (already filtered by the server). */
   get filteredCourses(): Course[] {
-    if (this.activeFilter === 'FREE') {
-      return this.courses.filter(c => !c.price || c.price === 0);
-    }
-    if (this.activeFilter === 'PAID') {
-      return this.courses.filter(c => c.price && c.price > 0);
-    }
     return this.courses;
+  }
+
+  private priceFilter(): 'FREE' | 'PAID' | undefined {
+    return this.activeFilter === 'ALL' ? undefined : this.activeFilter;
   }
 
   isEnrolled(courseId: number): boolean {

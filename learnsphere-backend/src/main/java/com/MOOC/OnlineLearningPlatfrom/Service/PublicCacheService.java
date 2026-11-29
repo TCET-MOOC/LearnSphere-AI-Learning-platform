@@ -15,9 +15,10 @@ public interface PublicCacheService {
 
     record CacheResult<T>(T data, String etag) {}
 
-    CacheResult<List<CourseResponseDto>> getCoursesCatalogue(
-            String status, String department, String search,
-            Supplier<List<CourseResponseDto>> loader);
+    /** W8-05: one public catalogue page; {@code key} covers every parameter that changes the page. */
+    CacheResult<com.MOOC.OnlineLearningPlatfrom.Dto.PageResponse<CourseResponseDto>> getCoursesCatalogue(
+            String key,
+            Supplier<com.MOOC.OnlineLearningPlatfrom.Dto.PageResponse<CourseResponseDto>> loader);
 
     CacheResult<CourseResponseDto> getCourseDetail(
             Long courseId,

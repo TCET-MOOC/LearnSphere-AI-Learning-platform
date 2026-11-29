@@ -817,8 +817,10 @@ function resolveFixture(path: string): unknown {
   switch (path) {
     case '/users/me':
       return VISUAL_USERS.student;
-    case '/student/courses':
     case '/courses':
+      // W8-05: the public catalogue is a PageResponse.
+      return { content: COURSES, page: 0, size: 24, totalElements: COURSES.length, totalPages: 1 };
+    case '/student/courses':
     case '/teacher/courses':
     case '/admin/courses':
       return COURSES;

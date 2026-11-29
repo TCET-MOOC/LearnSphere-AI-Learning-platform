@@ -11,7 +11,7 @@ describe('ExploreComponent Standalone Course Catalogue (W3-10 / AUD-07)', () => 
   let component: ExploreComponent;
   let fixture: ComponentFixture<ExploreComponent>;
   let studentServiceSpy: {
-    getExploreCourses: ReturnType<typeof vi.fn>;
+    getCataloguePage: ReturnType<typeof vi.fn>;
     getEnrolledCourses: ReturnType<typeof vi.fn>;
     enrollInCourse: ReturnType<typeof vi.fn>;
   };
@@ -66,7 +66,13 @@ describe('ExploreComponent Standalone Course Catalogue (W3-10 / AUD-07)', () => 
 
   beforeEach(async () => {
     studentServiceSpy = {
-      getExploreCourses: vi.fn().mockReturnValue(of(mockExploreCourses)),
+      // W8-05: the catalogue is a server page; price filtering happens on the server.
+      getCataloguePage: vi.fn((filters: { price?: 'FREE' | 'PAID'; page?: number; size?: number }) => {
+        const matching = mockExploreCourses.filter((c) =>
+          filters.price === 'FREE' ? !c.price : filters.price === 'PAID' ? !!c.price : true);
+        return of({ content: matching, page: filters.page ?? 0, size: filters.size ?? 24,
+          totalElements: matching.length, totalPages: 1 });
+      }),
       getEnrolledCourses: vi.fn().mockReturnValue(of(mockEnrolledCourses)),
       enrollInCourse: vi.fn().mockReturnValue(of({}))
     };
@@ -103,7 +109,8 @@ describe('ExploreComponent Standalone Course Catalogue (W3-10 / AUD-07)', () => 
   });
 
   it('loads public catalogue and distinguishes enrolled courses with pill', () => {
-    expect(studentServiceSpy.getExploreCourses).toHaveBeenCalled();
+    expect(studentServiceSpy.getCataloguePage).toHaveBeenCalledWith({ search: undefined, price: undefined, page: 0, size: 24 });
+    expect(component.totalCourses).toBe(2);
     expect(studentServiceSpy.getEnrolledCourses).toHaveBeenCalled();
     expect(component.courses.length).toBe(2);
 
@@ -119,17 +126,29 @@ describe('ExploreComponent Standalone Course Catalogue (W3-10 / AUD-07)', () => 
     expect(compiled.querySelector('.pill--enrolled')?.textContent).toContain('Enrolled');
   });
 
-  it('filters courses by pricing tab', () => {
+  it('filters by pricing tab on the server (W8-05)', () => {
     component.setFilter('FREE');
-    expect(component.filteredCourses.length).toBe(1);
-    expect(component.filteredCourses[0].id).toBe(1);
+    expect(studentServiceSpy.getCataloguePage).toHaveBeenLastCalledWith({ search: undefined, price: 'FREE', page: 0, size: 24 });
+    expect(component.filteredCourses.map((c) => c.id)).toEqual([1]);
 
     component.setFilter('PAID');
-    expect(component.filteredCourses.length).toBe(1);
-    expect(component.filteredCourses[0].id).toBe(2);
+    expect(studentServiceSpy.getCataloguePage).toHaveBeenLastCalledWith({ search: undefined, price: 'PAID', page: 0, size: 24 });
+    expect(component.filteredCourses.map((c) => c.id)).toEqual([2]);
 
     component.setFilter('ALL');
     expect(component.filteredCourses.length).toBe(2);
+  });
+
+  it('shows more by appending the next server page (W8-05)', () => {
+    studentServiceSpy.getCataloguePage.mockReturnValueOnce(of({ content: [mockExploreCourses[0]], page: 0, size: 1, totalElements: 2, totalPages: 2 }));
+    component.loadCatalog();
+    expect(component.hasMore).toBe(true);
+
+    studentServiceSpy.getCataloguePage.mockReturnValueOnce(of({ content: [mockExploreCourses[1]], page: 1, size: 1, totalElements: 2, totalPages: 2 }));
+    component.showMore();
+    expect(studentServiceSpy.getCataloguePage).toHaveBeenLastCalledWith({ search: undefined, price: undefined, page: 1, size: 24 });
+    expect(component.courses.map((c) => c.id)).toEqual([1, 2]);
+    expect(component.hasMore).toBe(false);
   });
 
   it('navigates to course on already enrolled course action', () => {

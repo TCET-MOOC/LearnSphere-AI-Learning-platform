@@ -15,14 +15,8 @@ export interface AdminUserRecord {
   createdAt: string;
 }
 
-/** The backend's standard page envelope (`Dto/PageResponse`, P0-09). */
-export interface PageResponse<T> {
-  content: T[];
-  page: number;
-  size: number;
-  totalElements: number;
-  totalPages: number;
-}
+import type { PageResponse } from '@core/models/page-response.model';
+export type { PageResponse } from '@core/models/page-response.model';
 
 export interface AdminUserQuery {
   role?: string;

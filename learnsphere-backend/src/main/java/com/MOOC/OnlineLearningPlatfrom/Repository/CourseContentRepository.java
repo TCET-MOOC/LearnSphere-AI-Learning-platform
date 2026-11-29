@@ -12,4 +12,8 @@ public interface CourseContentRepository extends JpaRepository<CourseContent, Lo
     List<CourseContent> findByModule_Course_IdOrderByModule_PositionAscPositionAsc(Long courseId);
     List<CourseContent> findByModule_Course_IdInOrderByModule_PositionAscPositionAsc(java.util.Collection<Long> courseIds);
     java.util.Optional<CourseContent> findByLegacyLectureId(Long legacyLectureId);
+
+    /** W8-05: canonical content items per course, one statement for a whole catalogue page. Rows are {courseId, count}. */
+    @org.springframework.data.jpa.repository.Query("select m.course.id, count(c) from CourseContent c join c.module m where m.course.id in :courseIds group by m.course.id")
+    List<Object[]> countByCourseIds(@org.springframework.data.repository.query.Param("courseIds") java.util.Collection<Long> courseIds);
 }

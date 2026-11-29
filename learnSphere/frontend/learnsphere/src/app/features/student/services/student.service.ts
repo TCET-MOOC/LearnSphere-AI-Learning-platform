@@ -1,14 +1,23 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiService } from '@core/services/api.service';
 import { WatchProgressPayload } from '../courses/lecture/watch-progress';
 import { Course, Lecture, LectureProgress, Note, PlaybackDescriptor, ResumeTarget } from '@core/models/course.model';
+import { PageResponse } from '@core/models/page-response.model';
 
 export interface ExploreCourseFilters {
   status?: string;
   department?: string;
   teacherId?: number;
   search?: string;
+}
+
+/** W8-05: one page of the public catalogue. */
+export interface CataloguePageQuery {
+  search?: string;
+  price?: 'FREE' | 'PAID';
+  page: number;
+  size: number;
 }
 
 /**
@@ -49,7 +58,18 @@ export class StudentService {
     if (filters?.department) params['department'] = filters.department;
     if (filters?.teacherId != null) params['teacherId'] = String(filters.teacherId);
     if (filters?.search?.trim()) params['search'] = filters.search.trim();
-    return this.apiService.get<Course[]>('/courses', { params });
+    // W8-05: /courses is a PageResponse; this helper returns the first page's courses.
+    return this.apiService.get<PageResponse<Course>>('/courses', { params }).pipe(map((page) => page?.content ?? []));
+  }
+
+  /** W8-05: one catalogue page (LIVE only), searched and price-filtered on the server. */
+  getCataloguePage(query: CataloguePageQuery): Observable<PageResponse<Course>> {
+    const params: Record<string, string> = { status: 'LIVE' };
+    if (query.search?.trim()) params['search'] = query.search.trim();
+    if (query.price) params['price'] = query.price;
+    params['page'] = String(query.page);
+    params['size'] = String(query.size);
+    return this.apiService.get<PageResponse<Course>>('/courses', { params });
   }
 
   /** Modules belonging to a course (Section 3 of LMS_Entity_Reference.pdf). */

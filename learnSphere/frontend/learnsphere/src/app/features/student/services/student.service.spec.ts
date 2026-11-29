@@ -82,8 +82,8 @@ describe('StudentService (W3-09 Learning regression suite)', () => {
   });
 
   it('should fetch public course catalogue from /courses with query parameters', () => {
-    apiServiceSpy.get.mockReturnValue(of(mockCourses));
-
+    // W8-05: /courses returns a PageResponse; this list helper reads its content.
+    apiServiceSpy.get.mockReturnValue(of({ content: mockCourses, page: 0, size: 24, totalElements: mockCourses.length, totalPages: 1 }));
     service.getExploreCourses({ status: 'LIVE', department: 'Computer Science', search: 'Cloud' }).subscribe((courses) => {
       expect(courses).toEqual(mockCourses);
     });
@@ -94,6 +94,19 @@ describe('StudentService (W3-09 Learning regression suite)', () => {
         department: 'Computer Science',
         search: 'Cloud',
       },
+    });
+  });
+
+  it('fetches one catalogue page with search, price and paging (W8-05)', () => {
+    const page = { content: [], page: 1, size: 24, totalElements: 30, totalPages: 2 };
+    apiServiceSpy.get.mockReturnValue(of(page));
+
+    service.getCataloguePage({ search: 'Cloud', price: 'FREE', page: 1, size: 24 }).subscribe((res) => {
+      expect(res).toEqual(page);
+    });
+
+    expect(apiServiceSpy.get).toHaveBeenCalledWith('/courses', {
+      params: { status: 'LIVE', search: 'Cloud', price: 'FREE', page: '1', size: '24' },
     });
   });
 

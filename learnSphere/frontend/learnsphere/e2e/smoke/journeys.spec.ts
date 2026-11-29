@@ -132,7 +132,9 @@ test('catalogue: search the catalogue and open the course that matches', async (
   await page.route(/\/api\/courses(\?.*)?$/, (route) => {
     const q = new URL(route.request().url()).searchParams.get('search');
     if (q) searches.push(q);
-    return json(route, q ? COURSES.filter((c) => c.title.toLowerCase().includes(q.toLowerCase())) : COURSES);
+    const matching = q ? COURSES.filter((c) => c.title.toLowerCase().includes(q.toLowerCase())) : COURSES;
+    // W8-05: the catalogue is a PageResponse.
+    return json(route, { content: matching, page: 0, size: 24, totalElements: matching.length, totalPages: 1 });
   });
   await page.route('**/api/courses/3', (route) => json(route, COURSES[2]));
 

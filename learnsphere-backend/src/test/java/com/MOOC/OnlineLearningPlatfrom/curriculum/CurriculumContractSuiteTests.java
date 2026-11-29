@@ -326,9 +326,10 @@ public class CurriculumContractSuiteTests extends PostgresIntegrationTest {
         assertThat(auditLogs.get(0).getActorId()).isEqualTo(admin.getUserId());
 
         // Course is now LIVE and visible in public catalogue
-        mockMvc.perform(get("/api/courses"))
+        // W8-05: the catalogue is a PageResponse; read its content (largest page).
+        mockMvc.perform(get("/api/courses").param("size", "100"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", hasItem(courseId.intValue())));
+                .andExpect(jsonPath("$.content[*].id", hasItem(courseId.intValue())));
 
         // Course is accessible to public/students
         mockMvc.perform(get("/api/courses/" + courseId)

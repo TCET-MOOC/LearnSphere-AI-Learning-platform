@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 @Service
 public class PublicCacheServiceImpl implements PublicCacheService {
 
-    private final Cache<String, List<CourseResponseDto>> catalogueCache = Caffeine.newBuilder()
+    private final Cache<String, com.MOOC.OnlineLearningPlatfrom.Dto.PageResponse<CourseResponseDto>> catalogueCache = Caffeine.newBuilder()
             .expireAfterWrite(60, TimeUnit.SECONDS)
             .maximumSize(1000)
             .recordStats()
@@ -68,14 +68,10 @@ public class PublicCacheServiceImpl implements PublicCacheService {
     }
 
     @Override
-    public CacheResult<List<CourseResponseDto>> getCoursesCatalogue(
-            String status, String department, String search,
-            Supplier<List<CourseResponseDto>> loader) {
-        String cacheKey = (status != null ? status : "LIVE") + "|"
-                + (department != null ? department : "ALL") + "|"
-                + (search != null ? search : "");
-
-        List<CourseResponseDto> data = catalogueCache.get(cacheKey, k -> loader.get());
+    public CacheResult<com.MOOC.OnlineLearningPlatfrom.Dto.PageResponse<CourseResponseDto>> getCoursesCatalogue(
+            String cacheKey,
+            Supplier<com.MOOC.OnlineLearningPlatfrom.Dto.PageResponse<CourseResponseDto>> loader) {
+        com.MOOC.OnlineLearningPlatfrom.Dto.PageResponse<CourseResponseDto> data = catalogueCache.get(cacheKey, k -> loader.get());
         String etag = "\"courses-cat-g" + getGeneration("catalogue") + "-" + Integer.toHexString(cacheKey.hashCode()) + "\"";
         return new CacheResult<>(data, etag);
     }

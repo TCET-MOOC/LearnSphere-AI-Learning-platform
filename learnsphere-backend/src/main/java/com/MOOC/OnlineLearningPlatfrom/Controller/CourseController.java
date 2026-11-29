@@ -25,13 +25,16 @@ public class CourseController {
     private final CourseService courseService;
     private final PublicCacheService publicCacheService;
     private final com.MOOC.OnlineLearningPlatfrom.Security.OwnershipService ownershipService;
+    private final com.MOOC.OnlineLearningPlatfrom.Service.CourseCatalogueService courseCatalogueService;
 
     public CourseController(CourseService courseService,
                             PublicCacheService publicCacheService,
-                            com.MOOC.OnlineLearningPlatfrom.Security.OwnershipService ownershipService) {
+                            com.MOOC.OnlineLearningPlatfrom.Security.OwnershipService ownershipService,
+                            com.MOOC.OnlineLearningPlatfrom.Service.CourseCatalogueService courseCatalogueService) {
         this.courseService = courseService;
         this.publicCacheService = publicCacheService;
         this.ownershipService = ownershipService;
+        this.courseCatalogueService = courseCatalogueService;
     }
 
     private boolean matchesEtag(String ifNoneMatch, String serverEtag) {
@@ -46,23 +49,34 @@ public class CourseController {
 
     // --- Public course browsing ---
 
+    /**
+     * W8-05: the public catalogue as a {@code PageResponse} (PLAN §6.2). LIVE pages are public,
+     * cached ≤ 60 s with an ETag; an admin asking for another status gets {@code private, no-store}.
+     */
     @GetMapping("/courses")
-    public ResponseEntity<List<CourseResponseDto>> getCourses(
+    public ResponseEntity<com.MOOC.OnlineLearningPlatfrom.Dto.PageResponse<CourseResponseDto>> getCourses(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String department,
             @RequestParam(required = false) Long teacherId,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String price,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort,
+            @AuthenticationPrincipal CustomUserDetails principal,
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
-        if (teacherId != null || (status != null && !status.equalsIgnoreCase("LIVE"))) {
+        boolean admin = ownershipService.isAdmin(principal);
+        com.MOOC.OnlineLearningPlatfrom.Service.CourseCatalogueService.Query query =
+                courseCatalogueService.parse(search, department, teacherId, status, price, page, size, sort, admin);
+
+        if (query.status() != Course.Status.LIVE) {
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noStore().cachePrivate())
-                    .body(courseService.getCourses(status, department, teacherId, search));
+                    .body(courseCatalogueService.search(query));
         }
 
-        PublicCacheService.CacheResult<List<CourseResponseDto>> cached = publicCacheService.getCoursesCatalogue(
-                status, department, search,
-                () -> courseService.getCourses(status, department, null, search)
-        );
+        PublicCacheService.CacheResult<com.MOOC.OnlineLearningPlatfrom.Dto.PageResponse<CourseResponseDto>> cached =
+                publicCacheService.getCoursesCatalogue(query.cacheKey(), () -> courseCatalogueService.search(query));
 
         if (matchesEtag(ifNoneMatch, cached.etag())) {
             return ResponseEntity.status(HttpStatus.NOT_MODIFIED)

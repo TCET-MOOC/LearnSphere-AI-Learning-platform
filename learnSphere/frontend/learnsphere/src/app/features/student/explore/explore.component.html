@@ -30,7 +30,7 @@
   <section class="card">
     <div class="card-head">
       <h2>Published Courses</h2>
-      <span class="pill pill--purple">{{ filteredCourses.length }}</span>
+      <span class="pill pill--purple">{{ totalCourses }}</span>
     </div>
 
     <!-- Loading State -->
@@ -103,5 +103,10 @@
         </button>
       </div>
     </div>
+
+    <!-- W8-05: next server page -->
+    <button class="btn btn--explore btn--fit mt-12" *ngIf="!loading && hasMore" (click)="showMore()" [disabled]="loadingMore" type="button">
+      {{ copy.showMore }}
+    </button>
   </section>
 </div>

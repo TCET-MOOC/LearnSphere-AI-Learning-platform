@@ -8,6 +8,7 @@ import { RevenueService, RevenueSummary } from '../services/revenue.service';
 import { PayoutService, PendingPayout } from '../services/payout.service';
 import { LeaderboardService } from '../../student/services/leaderboard.service';
 import { ApiService } from '@core/services/api.service';
+import { PageResponse } from '@core/models/page-response.model';
 import { NotificationService } from '@core/services/notification.service';
 import { Course } from '@core/models/course.model';
 import { getAvatarBg, getAvatarColor, getInitials } from '@core/utils/avatar.util';
@@ -171,16 +172,7 @@ export class DashboardComponent implements OnInit {
     });
 
     // 5. Pending Courses
-    this.apiService.get<Course[]>('/courses', { params: { status: 'PENDING' } }).subscribe({
-      next: (pendingCourses) => {
-        this.courseApprovals = (pendingCourses || []).slice(0, 5).map((c) => ({ ...c, icon: 'book-open' }));
-        if (pendingCourses && pendingCourses.length > 0) {
-          this.kpiCards[2].sub = `${pendingCourses.length} pending review`;
-        }
-        this.cdr.markForCheck();
-      },
-      error: () => {}
-    });
+    this.loadPendingCourses();
 
     // 6. Pending Payouts
     this.payoutService.getPendingPayouts().subscribe({
@@ -194,6 +186,20 @@ export class DashboardComponent implements OnInit {
 
   get pendingPayoutTotal(): number {
     return this.pendingPayouts.reduce((sum, p) => sum + (p.pendingAmount || 0), 0);
+  }
+
+  /** W8-05: one small page of PENDING courses; the KPI shows the server total. */
+  loadPendingCourses(): void {
+    this.apiService.get<PageResponse<Course>>('/courses', { params: { status: 'PENDING', size: '5' } }).subscribe({
+      next: (page) => {
+        this.courseApprovals = (page?.content || []).map((c) => ({ ...c, icon: 'book-open' }));
+        if (page && page.totalElements > 0) {
+          this.kpiCards[2].sub = `${page.totalElements} pending review`;
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {}
+    });
   }
 
   approveCourse(course: Course): void {

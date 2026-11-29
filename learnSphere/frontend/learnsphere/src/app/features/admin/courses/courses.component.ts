@@ -4,8 +4,9 @@ import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { LucideAngularModule } from 'lucide-angular';
-import { catchError, of } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { ApiService } from '@core/services/api.service';
+import { PageResponse } from '@core/models/page-response.model';
 import { NotificationService } from '@core/services/notification.service';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { Course, CourseStatus } from '@core/models/course.model';
@@ -71,10 +72,12 @@ export class CoursesComponent implements OnInit {
     this.loading = true;
     this.cdr.markForCheck();
     // GET /api/courses lists all courses. Status changes go through PUT /api/admin/courses/:id/status.
-    this.apiService.get<Course[]>('/courses').pipe(
+    // W8-05: /courses is a PageResponse; request the largest page (100).
+    this.apiService.get<PageResponse<Course>>('/courses', { params: { size: '100' } }).pipe(
+      map((page) => page?.content ?? []),
       catchError(() => {
         this.notificationService.error('Failed to load courses.');
-        return of([]);
+        return of([] as Course[]);
       })
     ).subscribe((courses) => {
       this.allCourses = courses;
