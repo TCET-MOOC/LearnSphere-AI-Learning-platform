@@ -5,6 +5,7 @@ import { ApiService } from '@core/services/api.service';
 import { LectureContextService } from '@core/services/lecture-context.service';
 import { LucideAngularModule } from 'lucide-angular';
 import { A11yCopy } from '@core/content/a11y.content';
+import { AI_CHATBOT } from '@core/content/ai-chatbot.content';
 
 interface ChatMessage {
   id: string;
@@ -30,17 +31,12 @@ export class AiChatbotComponent implements OnInit {
     {
       id: '1',
       sender: 'bot',
-      text: 'Hi there! 👋 I\'m Spherie, your LearnSphere AI assistant. Ask me anything about your courses, certificates, attendance credits, or leaderboard points!',
+      text: AI_CHATBOT.greeting,
       time: 'Just now'
     }
   ];
 
-  suggestions: string[] = [
-    'How does attendance recovery work?',
-    'How do I earn certificates?',
-    'How to earn points for leaderboard?',
-    'Where do I join live lectures?'
-  ];
+  suggestions: string[] = [...AI_CHATBOT.suggestions];
 
   constructor(
     private apiService: ApiService,
@@ -75,6 +71,11 @@ export class AiChatbotComponent implements OnInit {
 
     const ctx = this.lectureContext.snapshot;
     const payload: Record<string, unknown> = { message: text };
+    // W8-03: ground the answer on the course and lesson being watched (the server checks enrolment).
+    if (ctx.courseId) {
+      payload['courseId'] = ctx.courseId;
+      if (ctx.contentId) payload['contentId'] = ctx.contentId;
+    }
     if (ctx.currentTimestamp > 0 || !!ctx.activeCueText) {
       payload['currentTimestamp'] = ctx.currentTimestamp;
       payload['activeCueText'] = ctx.activeCueText;
@@ -98,7 +99,7 @@ export class AiChatbotComponent implements OnInit {
         this.messages.push({
           id: (Date.now() + 1).toString(),
           sender: 'bot',
-          text: 'I can help answer your questions about courses, tests, attendance credits, or platform rules. What would you like to know?',
+          text: AI_CHATBOT.unavailable,
           time: 'Just now'
         });
         this.loading = false;

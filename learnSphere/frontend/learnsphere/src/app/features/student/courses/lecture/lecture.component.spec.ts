@@ -277,6 +277,13 @@ describe('LectureComponent (DS-11 / AUD-09)', () => {
       for (let t = from; t <= to; t += 1) component.onTimeUpdate({ currentTime: t, duration: 600 } as any);
     }
 
+    it('publishes the course and lesson to the lecture context for the assistant (W8-03)', () => {
+      component.courseId = 7;
+      component.onTimeUpdate({ currentTime: 3, duration: 600, activeCueText: 'cue' } as any);
+      expect((TestBed.inject(LectureContextService) as any).updateContext).toHaveBeenCalledWith(
+        { currentTimestamp: 3, activeCueText: 'cue', courseId: 7, contentId: 42 });
+    });
+
     it('reports honest watch time to the server every 15 s', () => {
       play(0, 16);
       expect(student.saveProgress).toHaveBeenCalledTimes(1);

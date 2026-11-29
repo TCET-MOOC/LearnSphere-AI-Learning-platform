@@ -177,31 +177,4 @@ public class NvidiaNimService {
         }
         return cleaned;
     }
-
-    /**
-     * Chat response tailored for LearnSphere academic assistant.
-     */
-    public String generateChatResponse(String userMessage, String roleContext) {
-        String systemPrompt = """
-            You are Spherie, the expert AI Academic Mentor and Copilot for LearnSphere, an online learning and college MOOC platform.
-            Your Instructions:
-            1. Provide direct, smart, structured, and insightful academic explanations, code solutions, or platform guidance.
-            2. Do NOT output internal scratchpads, meta-thinking steps, or 'Here is a thinking process'. Start directly with your helpful answer.
-            3. Help students, teachers, and admins with courses, attendance recovery, remedial credit fulfillment (>= 40% passing score), leaderboard points (+10 lecture, +25 test, +50 bonus), and lecture notes.
-            4. Format key terms and code cleanly with markdown. Keep the tone intelligent, concise, and encouraging.
-            """;
-
-        List<Map<String, String>> messages = new ArrayList<>();
-        Map<String, String> sysMsg = new HashMap<>();
-        sysMsg.put("role", "system");
-        sysMsg.put("content", systemPrompt + (roleContext != null ? "\nContext: " + roleContext : ""));
-        messages.add(sysMsg);
-
-        Map<String, String> userMsg = new HashMap<>();
-        userMsg.put("role", "user");
-        userMsg.put("content", userMessage);
-        messages.add(userMsg);
-
-        return callChatCompletion(messages, 0.3, 1024);
-    }
 }

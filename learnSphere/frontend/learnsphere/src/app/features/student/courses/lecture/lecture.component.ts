@@ -404,7 +404,9 @@ export class LectureComponent implements OnInit, OnDestroy {
   onTimeUpdate(update: VideoTimeUpdate): void {
     this.lectureContext.updateContext({
       currentTimestamp: update.currentTime,
-      activeCueText: update.activeCueText ?? ''
+      activeCueText: update.activeCueText ?? '',
+      courseId: this.courseId,
+      contentId: this.currentLecture?.contentId ?? null
     });
 
     this.playbackPosition = Math.floor(update.currentTime);

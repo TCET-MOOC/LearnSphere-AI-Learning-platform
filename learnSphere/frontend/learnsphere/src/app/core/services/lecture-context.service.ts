@@ -4,11 +4,16 @@ import { BehaviorSubject, Observable } from 'rxjs';
 export interface LectureContext {
   currentTimestamp: number;
   activeCueText: string;
+  /** W8-03: the course and lesson being watched, so the assistant can ground its answer. */
+  courseId: number | null;
+  contentId: number | null;
 }
 
 const EMPTY_CONTEXT: LectureContext = {
   currentTimestamp: 0,
-  activeCueText: ''
+  activeCueText: '',
+  courseId: null,
+  contentId: null
 };
 
 @Injectable({ providedIn: 'root' })
