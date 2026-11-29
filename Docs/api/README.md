@@ -5,7 +5,7 @@ these files by hand. Regenerate them using the steps below.
 
 | File | Service | Operations | Live document (dev) |
 |---|---|---|---|
-| [`openapi-backend.json`](openapi-backend.json) | Main backend, port 8080 | 258 in 13 groups (28 public, 1 internal) | `http://localhost:8080/v3/api-docs`, Swagger UI at `/swagger-ui.html` |
+| [`openapi-backend.json`](openapi-backend.json) | Main backend, port 8080 | 256 in 13 groups (28 public, 1 internal) | `http://localhost:8080/v3/api-docs`, Swagger UI at `/swagger-ui.html` |
 | [`openapi-payments.json`](openapi-payments.json) | Razorpay payments service, port 8081 | 4 (Orders, Webhooks) | `http://localhost:8081/v3/api-docs`, Swagger UI at `/swagger-ui.html` |
 
 Both live endpoints are turned off in the `prod` profile (`springdoc.api-docs.enabled=false` in

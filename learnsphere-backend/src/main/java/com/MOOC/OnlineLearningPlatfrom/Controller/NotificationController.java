@@ -7,6 +7,7 @@ import com.MOOC.OnlineLearningPlatfrom.Service.NotificationOutboxService;
 import com.MOOC.OnlineLearningPlatfrom.Service.NotificationService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -58,7 +59,9 @@ public class NotificationController {
                 .body(new UnreadCountResponseDto(notificationService.getUnreadCount(principal)));
     }
 
+    /** On-demand outbox delivery (the scheduler runs it every few seconds anyway); admin only (W8-17). */
     @PostMapping("/outbox/process")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> processOutbox() {
         int processed = outboxService.processOutbox();
         return ResponseEntity.ok()

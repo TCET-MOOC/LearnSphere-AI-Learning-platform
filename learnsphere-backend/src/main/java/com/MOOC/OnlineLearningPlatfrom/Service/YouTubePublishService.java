@@ -47,8 +47,4 @@ public interface YouTubePublishService {
     PublishJobResponseDto startPublish(Long contentId, PublishJobRequestDto request, CustomUserDetails principal);
 
     PublishJobResponseDto getJob(Long jobId, CustomUserDetails principal);
-
-    PublishJobResponseDto simulateComplete(Long jobId, String youtubeVideoId, CustomUserDetails principal);
-
-    PublishJobResponseDto simulateError(Long jobId, String errorMessage, CustomUserDetails principal);
 }

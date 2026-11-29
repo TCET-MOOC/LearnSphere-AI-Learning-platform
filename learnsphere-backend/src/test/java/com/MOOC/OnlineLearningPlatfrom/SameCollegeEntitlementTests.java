@@ -284,4 +284,34 @@ public class SameCollegeEntitlementTests extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.eligible").value(false))
                 .andExpect(jsonPath("$.reason").value("NONE"));
     }
+
+    @org.springframework.beans.factory.annotation.Value("${internal.api.key}")
+    private String internalApiKey;
+
+    @Test
+    @DisplayName("W8-17: a forged X-Internal-Key cannot read another user's entitlement (anonymous or signed in)")
+    void forgedInternalKey_CannotQueryAnotherUsersEntitlement() throws Exception {
+        String url = "/api/courses/" + paidCourseTeacherA.getId() + "/entitlement?userId=" + studentA.getUserId();
+        // Anonymous with any non-blank key used to get Student A's status and college name.
+        mockMvc.perform(get(url).header("X-Internal-Key", "anything"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(false))
+                .andExpect(jsonPath("$.collegeName").doesNotExist());
+        // Signed-in Student B with a forged key gets B's own status, not A's.
+        mockMvc.perform(get(url).header("X-Internal-Key", "anything")
+                        .with(user(userDetailsService.loadUserByUsername(studentB.getEmail()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(false))
+                .andExpect(jsonPath("$.reason").value("NONE"));
+    }
+
+    @Test
+    @DisplayName("W8-17: the payments service, with the real internal key, can query a learner's entitlement")
+    void realInternalKey_CanQueryEntitlementForCheckout() throws Exception {
+        mockMvc.perform(get("/api/courses/" + paidCourseTeacherA.getId() + "/entitlement?userId=" + studentA.getUserId())
+                        .header("X-Internal-Key", internalApiKey))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.eligible").value(true))
+                .andExpect(jsonPath("$.reason").value("SAME_COLLEGE"));
+    }
 }

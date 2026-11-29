@@ -172,46 +172,6 @@ public class YouTubePublishServiceImpl implements YouTubePublishService {
         return toDto(job);
     }
 
-    @Override
-    public PublishJobResponseDto simulateComplete(Long jobId, String youtubeVideoId, CustomUserDetails principal) {
-        MediaPublishJob job = jobRepository.findById(jobId)
-                .orElseThrow(() -> new ResourceNotFoundException("Publish job not found: " + jobId));
-
-        Long currentUserId = principal != null && principal.getUser() != null ? principal.getUser().getUserId() : 0L;
-        if (!ownershipService.isAdmin(principal) && !job.getTeacherId().equals(currentUserId)) {
-            throw new ResourceNotFoundException("Publish job not found: " + jobId);
-        }
-
-        job.setStatus("COMPLETED");
-        job.setYoutubeVideoId(youtubeVideoId);
-        job = jobRepository.save(job);
-
-        // Keep local source active as UPLOAD, but record providerVideoId!
-        courseContentRepository.findById(job.getContentId()).ifPresent(content -> {
-            content.setProviderVideoId(youtubeVideoId);
-            courseContentRepository.save(content);
-        });
-
-        return toDto(job);
-    }
-
-    @Override
-    public PublishJobResponseDto simulateError(Long jobId, String errorMessage, CustomUserDetails principal) {
-        MediaPublishJob job = jobRepository.findById(jobId)
-                .orElseThrow(() -> new ResourceNotFoundException("Publish job not found: " + jobId));
-
-        Long currentUserId = principal != null && principal.getUser() != null ? principal.getUser().getUserId() : 0L;
-        if (!ownershipService.isAdmin(principal) && !job.getTeacherId().equals(currentUserId)) {
-            throw new ResourceNotFoundException("Publish job not found: " + jobId);
-        }
-
-        job.setStatus("FAILED");
-        job.setErrorMessage(errorMessage);
-        job = jobRepository.save(job);
-
-        return toDto(job);
-    }
-
     private void validateState(String state) {
         if (state == null || state.isBlank()) {
             throw new AccessDeniedException("Missing OAuth state");

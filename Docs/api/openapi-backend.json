@@ -2996,86 +2996,6 @@
         }
       }
     },
-    "/api/teacher/media/youtube/jobs/{jobId}/simulate-error": {
-      "post": {
-        "tags": [
-          "Curriculum & media"
-        ],
-        "summary": "Simulate error",
-        "operationId": "simulateError",
-        "parameters": [
-          {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "error",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublishJobResponseDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/teacher/media/youtube/jobs/{jobId}/simulate-complete": {
-      "post": {
-        "tags": [
-          "Curriculum & media"
-        ],
-        "summary": "Simulate complete",
-        "operationId": "simulateComplete",
-        "parameters": [
-          {
-            "name": "jobId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
-          {
-            "name": "youtubeVideoId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/PublishJobResponseDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/teacher/media/youtube/connect": {
       "post": {
         "tags": [
@@ -8815,19 +8735,19 @@
             "type": "integer",
             "format": "int64"
           },
+          "courseId": {
+            "type": "integer",
+            "format": "int64"
+          },
           "authorName": {
+            "type": "string"
+          },
+          "authorAvatar": {
             "type": "string"
           },
           "postCount": {
             "type": "integer",
             "format": "int32"
-          },
-          "authorAvatar": {
-            "type": "string"
-          },
-          "courseId": {
-            "type": "integer",
-            "format": "int64"
           }
         }
       },
@@ -8973,24 +8893,24 @@
             "type": "string",
             "format": "date-time"
           },
-          "imageUrl": {
-            "type": "string"
+          "creator": {
+            "$ref": "#/components/schemas/UserAccount"
           },
           "isPublished": {
             "type": "boolean"
           },
-          "creator": {
-            "$ref": "#/components/schemas/UserAccount"
+          "imageUrl": {
+            "type": "string"
           },
           "previewContentId": {
             "type": "integer",
             "format": "int64"
           },
-          "departmentId": {
+          "courseId": {
             "type": "integer",
             "format": "int64"
           },
-          "courseId": {
+          "departmentId": {
             "type": "integer",
             "format": "int64"
           }
@@ -9162,15 +9082,15 @@
             "type": "string",
             "format": "date-time"
           },
+          "courseId": {
+            "type": "integer",
+            "format": "int64"
+          },
           "contentId": {
             "type": "integer",
             "format": "int64"
           },
           "lectureId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "courseId": {
             "type": "integer",
             "format": "int64"
           }
@@ -10112,32 +10032,6 @@
           }
         }
       },
-      "PublishJobResponseDto": {
-        "type": "object",
-        "properties": {
-          "jobId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "contentId": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "status": {
-            "type": "string"
-          },
-          "youtubeVideoId": {
-            "type": "string"
-          },
-          "errorMessage": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
       "ConnectResponseDto": {
         "type": "object",
         "properties": {
@@ -10173,6 +10067,32 @@
           },
           "privacyStatus": {
             "type": "string"
+          }
+        }
+      },
+      "PublishJobResponseDto": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "contentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "youtubeVideoId": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -10368,12 +10288,12 @@
             "type": "string",
             "format": "date-time"
           },
-          "userName": {
-            "type": "string"
-          },
           "userId": {
             "type": "integer",
             "format": "int64"
+          },
+          "userName": {
+            "type": "string"
           },
           "courseId": {
             "type": "integer",
@@ -10824,16 +10744,16 @@
             "type": "string",
             "format": "date-time"
           },
-          "studentName": {
-            "type": "string"
+          "assignmentId": {
+            "type": "integer",
+            "format": "int64"
           },
           "studentId": {
             "type": "integer",
             "format": "int64"
           },
-          "assignmentId": {
-            "type": "integer",
-            "format": "int64"
+          "studentName": {
+            "type": "string"
           }
         }
       },
@@ -11685,19 +11605,19 @@
             "type": "string",
             "format": "date-time"
           },
-          "userName": {
-            "type": "string"
-          },
           "userId": {
             "type": "integer",
             "format": "int64"
           },
-          "userAvatar": {
+          "userName": {
             "type": "string"
           },
           "courseId": {
             "type": "integer",
             "format": "int64"
+          },
+          "userAvatar": {
+            "type": "string"
           }
         }
       },

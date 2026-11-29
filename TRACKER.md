@@ -219,6 +219,7 @@ Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-7--client-exp
 - [x] W8-12 Public instructor profile API + teacher headline
 - [x] W8-13 Preview playback exception (one preview item per `LIVE` course)
 - [x] W8-14 Public course page (SCR-12 public state) + course editor overview fields
+- [x] W8-17 Retire production fakes; enforce internal-key and JWT secrets — added 2026-11-30
 - [ ] W8-15 Instructor profile page (SCR-62) + headline on teacher profile
 - [ ] W8-16 Stored transcripts end to end (follow-up to W8-04) — added 2026-11-29
 - [ ] W8-09 Release readiness
@@ -325,8 +326,8 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 | Suite | Result | Recorded |
 |---|---|---|
-| Backend `./mvnw -B clean test` | 643/643 | 2026-11-29 (W8-13) |
-| Payments `./mvnw -B clean test` | 28/28 | 2026-11-29 (W8-08) |
+| Backend `./mvnw -B test` | 651/651 | 2026-11-30 (W8-17) |
+| Payments `./mvnw -B test` | 30/30 | 2026-11-30 (W8-17) |
 | Frontend `npm test` | 56 files / 331 tests | 2026-11-30 (W8-14) |
 | Playwright chromium | 654/654 | 2026-11-30 (W8-14) |
 | Playwright visual | 331/331 | 2026-11-30 (W8-14) |
@@ -385,6 +386,7 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 | 2026-11-30 | W8-14: "landing/catalogue cards open it" | Landing featured cards unchanged (hard-coded samples without course ids); the public page uses a duplicated landing top bar | Wiring the landing cards needs real catalogue data on the landing page (a redesign with new baselines); the header duplication avoids a test-bundle issue and keeps the approved landing baselines untouched. Recorded for H-07/H-09. |
 | 2026-11-30 | Keep all project docs | Removed stale, unreferenced docs: `AngularDirectory.md`, `FRONTEND_DESIGN_VERIFICATION.md`, `Docs/VIDEO_PLAYER_LEARNING_FLOW_AUDIT.md` (V1; V2 kept), `Docs/YouTube_Data_API_Integration.md`, `Docs/YouTube_Chat_Moderation_Plan.md` and the empty `build-errors.txt`. Frozen sources (MANIFEST), `audit.md`, `RESPONSIVENESS_AUDIT.md` and `FEATURES_AND_ENHANCEMENTS.md` kept | None is cited by the plan, analysis, code or the source manifest; the YouTube and Angular guides described code that no longer exists. Approved by the user 2026-11-30. Also removed the local `project-docs-template/` clone (gitignored; clean, nothing unpushed upstream) and its mentions in `.gitignore`, `CLAUDE.md` and the `PLAN.md` tree, at the user's request. |
 | 2026-11-30 | `TRACKER.md` holds status and the per-story evidence (CLAUDE.md: "tick `TRACKER.md` with test evidence") | Evidence blocks moved verbatim to `Docs/tracker-history.md` (by wave); TRACKER keeps every checklist line plus a link per wave (355 KB → 64 KB, no line lost, checked by script). CLAUDE.md's story loop now says to add evidence there. Also reconciled `api-catalogue.md` (37 rows; every endpoint in the generated OpenAPI document is now listed) and `schema-usage.md` (V1…V30 ledger; plan differences in §6) | The tracker had grown too large to read or edit safely. Requested by the user 2026-11-30. |
+| 2026-11-30 | Wave 8 backlog ends at W8-16 + W8-09 | Added and ran W8-17 (retire production fakes; enforce internal-key and JWT secrets) before W8-15 | Four security defects found during the docs reconciliation: YouTube publish simulators live for any teacher, outbox processing open to any user, a repo-public fallback JWT secret in payments, and an entitlement query trusting any `X-Internal-Key`. Fix-now chosen by the user 2026-11-30. |
 | 2026-11-30 | OpenAPI: backend document generated in CI only (`openapi-document` artifact); no payments document | Added the published API reference (outside the backlog, requested by the user): backend operations grouped into 13 functional tags with summaries and security matching `SecurityConfig` (bearer default, 28 public, `X-Internal-Key` on `/internal/**`); springdoc in the payments service (off in `prod`, test-profile fakes excluded); snapshots + Redoc viewer in `Docs/api/`; CI uploads `openapi-document-payments`. Guards: `OpenApiDocumentQualityTests`, `PaymentsOpenApiDocumentTests` | The generated document listed every endpoint under Java class names with no summaries and showed public endpoints as needing a token; the payments service had no contract at all. |
 
 ---

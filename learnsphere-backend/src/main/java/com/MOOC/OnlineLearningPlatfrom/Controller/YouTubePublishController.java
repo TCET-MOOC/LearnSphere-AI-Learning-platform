@@ -76,22 +76,4 @@ public class YouTubePublishController {
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
                 .body(job);
     }
-
-    @PostMapping("/media/youtube/jobs/{jobId}/simulate-complete")
-    public ResponseEntity<YouTubePublishService.PublishJobResponseDto> simulateComplete(
-            @PathVariable Long jobId,
-            @RequestParam("youtubeVideoId") String youtubeVideoId,
-            @AuthenticationPrincipal CustomUserDetails principal) {
-        YouTubePublishService.PublishJobResponseDto job = publishService.simulateComplete(jobId, youtubeVideoId, principal);
-        return ResponseEntity.ok(job);
-    }
-
-    @PostMapping("/media/youtube/jobs/{jobId}/simulate-error")
-    public ResponseEntity<YouTubePublishService.PublishJobResponseDto> simulateError(
-            @PathVariable Long jobId,
-            @RequestParam("error") String error,
-            @AuthenticationPrincipal CustomUserDetails principal) {
-        YouTubePublishService.PublishJobResponseDto job = publishService.simulateError(jobId, error, principal);
-        return ResponseEntity.ok(job);
-    }
 }

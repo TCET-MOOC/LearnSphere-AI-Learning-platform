@@ -7,12 +7,15 @@ import com.MOOC.OnlineLearningPlatfrom.Dto.CollegeEntitlementStatusDto;
 import com.MOOC.OnlineLearningPlatfrom.Entity.CollegeEntitlement;
 import com.MOOC.OnlineLearningPlatfrom.Security.CustomUserDetails;
 import com.MOOC.OnlineLearningPlatfrom.Service.CollegeEntitlementService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 
 @RestController
@@ -20,9 +23,18 @@ import java.util.List;
 public class CollegeEntitlementController {
 
     private final CollegeEntitlementService collegeEntitlementService;
+    private final byte[] internalApiKey;
 
-    public CollegeEntitlementController(CollegeEntitlementService collegeEntitlementService) {
+    public CollegeEntitlementController(CollegeEntitlementService collegeEntitlementService,
+                                        @Value("${internal.api.key}") String internalApiKey) {
         this.collegeEntitlementService = collegeEntitlementService;
+        this.internalApiKey = internalApiKey.getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** Only the payments service (real internal key) may ask about another user (W8-17). */
+    private boolean isInternalCaller(String presentedKey) {
+        return presentedKey != null && !presentedKey.isBlank() && internalApiKey.length > 0
+                && MessageDigest.isEqual(internalApiKey, presentedKey.getBytes(StandardCharsets.UTF_8));
     }
 
     @GetMapping("/courses/{courseId}/entitlement")
@@ -32,7 +44,7 @@ public class CollegeEntitlementController {
             @RequestHeader(value = "X-Internal-Key", required = false) String internalKey,
             @AuthenticationPrincipal CustomUserDetails principal) {
         Long userId = null;
-        if (internalKey != null && !internalKey.isBlank()) {
+        if (isInternalCaller(internalKey)) {
             userId = queryUserId;
         }
         if (userId == null && principal != null && principal.getUser() != null) {

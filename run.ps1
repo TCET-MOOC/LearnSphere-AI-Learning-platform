@@ -264,6 +264,7 @@ Write-Host '==================================================' -ForegroundColor
 `$env:RAZORPAY_KEY_SECRET = '$($env:RAZORPAY_KEY_SECRET)'
 `$env:RAZORPAY_WEBHOOK_SECRET = '$($env:RAZORPAY_WEBHOOK_SECRET)'
 `$env:INTERNAL_API_KEY = '$($env:INTERNAL_API_KEY)'
+`$env:JWT_SECRET = '$($env:JWT_SECRET)'
 `$env:MAIN_BACKEND_URL = 'http://localhost:8080'
 .\mvnw.cmd spring-boot:run
 "@
