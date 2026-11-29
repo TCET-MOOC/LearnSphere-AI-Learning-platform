@@ -1,0 +1,27 @@
+# W8-08: Prometheus scrape config for LearnSphere (spec §7; G-F14).
+# Both services serve /actuator/prometheus only with `Authorization: Bearer <METRICS_TOKEN>`
+# (MetricsTokenFilter). Put the same token in the services' METRICS_TOKEN env var and in the
+# file below; never commit it.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: learnsphere-backend
+    metrics_path: /actuator/prometheus
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/secrets/metrics-token
+    static_configs:
+      - targets: ["backend:8080"]
+
+  - job_name: learnsphere-payments
+    metrics_path: /actuator/prometheus
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/secrets/metrics-token
+    static_configs:
+      - targets: ["payments:8081"]

@@ -21,9 +21,12 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final com.learnsphere.payments.observability.MetricsTokenFilter metricsTokenFilter;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter,
+                          com.learnsphere.payments.observability.MetricsTokenFilter metricsTokenFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.metricsTokenFilter = metricsTokenFilter;
     }
 
     @Bean
@@ -38,10 +41,13 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**", "/actuator/health").permitAll()
+                        // W8-08: guarded by MetricsTokenFilter (scrape token), not by a user JWT.
+                        .requestMatchers("/actuator/prometheus").permitAll()
                         .requestMatchers("/api/payments/webhook/**", "/api/payments/webhook").permitAll()
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(metricsTokenFilter, com.learnsphere.payments.security.JwtAuthFilter.class);
 
         return http.build();
     }

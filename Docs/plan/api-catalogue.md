@@ -346,6 +346,13 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | POST | `/api/chatbot/ask` | auth | Live (W8-03) | Signed-in only (was `permitAll`). Body `{message ≤ 1,000, courseId?, contentId? (needs courseId), currentTimestamp?, activeCueText ≤ 500}`; 400 outside those bounds. `courseId` → `requireEnrolled` (enrolled, staff or admin; else 404); `contentId` must belong to that course (else 404). Grounding = course title, description, module and lesson titles + current lesson title; never questions, answers or media fields. A live `IN_PROGRESS` attempt (not past its deadline) → fixed "paused" reply, `paused: true`, no model call. Answer-seeking and self-harm messages → local reply, `refused: true`, no model call. One model call, 512 tokens, 20 s timeout (`app.ai.chat.timeout`), reply ≤ 4,000 chars. Unconfigured/failed → `available: false` with an honest "unavailable" reply (the canned knowledge base is removed). Prompt redacted; logs carry counts only. Not cached. Decisions with the user 2026-11-29 |
 
 
+### Operations (W8-08)
+
+| Method | Path | Perm | Target | Notes |
+|---|---|---|---|---|
+| GET | `/actuator/health`, `/actuator/health/readiness`, `/actuator/health/liveness` | public | Live (P0-06) | Both services; no details |
+| GET | `/actuator/prometheus` | scrape token | New (W8-08) | Both services. `Authorization: Bearer $METRICS_TOKEN` (`MetricsTokenFilter`, constant-time compare); token unset or wrong → 404. `http_server_requests_seconds` histograms, JVM, Hikari, and on payments `learnsphere_payment_failures_total{stage}`. Other actuator endpoints are not exposed. Scrape config `ops/prometheus/prometheus.yml`; alerts `ops/prometheus/alerts.yml`; dashboard `ops/grafana/learnsphere-overview.json`; runbooks `Docs/runbooks/` |
+
 ---
 
 ## Planned endpoints

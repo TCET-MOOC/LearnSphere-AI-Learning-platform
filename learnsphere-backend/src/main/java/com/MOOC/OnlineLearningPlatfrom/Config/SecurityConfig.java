@@ -34,13 +34,16 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final CustomUserDetailsService userDetailsService;
     private final ApiSecurityErrorHandler apiSecurityErrorHandler;
+    private final MetricsTokenFilter metricsTokenFilter;
 
     public SecurityConfig(JwtAuthFilter jwtAuthFilter,
                           CustomUserDetailsService userDetailsService,
-                          ApiSecurityErrorHandler apiSecurityErrorHandler) {
+                          ApiSecurityErrorHandler apiSecurityErrorHandler,
+                          MetricsTokenFilter metricsTokenFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.userDetailsService = userDetailsService;
         this.apiSecurityErrorHandler = apiSecurityErrorHandler;
+        this.metricsTokenFilter = metricsTokenFilter;
     }
 
     @Bean
@@ -85,6 +88,8 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password", "/api/auth/reset-password",
                                 "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // W8-08: guarded by MetricsTokenFilter (scrape token), not by a user JWT.
+                        .requestMatchers("/actuator/prometheus").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/ai/extract-questions").hasAnyRole("TEACHER", "ADMIN")
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/ai/summarize-transcript").authenticated()
@@ -110,7 +115,8 @@ public class SecurityConfig {
                         .authenticationEntryPoint(apiSecurityErrorHandler)
                         .accessDeniedHandler(apiSecurityErrorHandler))
                 .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(metricsTokenFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

@@ -42,7 +42,11 @@ public class OrderController {
     @Value("${internal.api.key:}")
     private String internalApiKey;
 
-    public OrderController(RazorpayClient razorpayClient, OrderRepository orderRepository, PaymentRepository paymentRepository, RestTemplate restTemplate) {
+    private final com.learnsphere.payments.observability.PaymentFailures paymentFailures;
+
+    public OrderController(RazorpayClient razorpayClient, OrderRepository orderRepository, PaymentRepository paymentRepository,
+                           RestTemplate restTemplate, com.learnsphere.payments.observability.PaymentFailures paymentFailures) {
+        this.paymentFailures = paymentFailures;
         this.razorpayClient = razorpayClient;
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
@@ -126,7 +130,8 @@ public class OrderController {
                 com.razorpay.Order razorpayOrder = razorpayClient.orders.create(orderRequest);
                 rzpOrderId = razorpayOrder.get("id");
             } catch (Exception rzpEx) {
-                log.error("Razorpay Orders API error: {}", rzpEx.getMessage());
+                paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.CREATE_ORDER, null, null,
+                        "razorpay_orders_api: " + rzpEx.getClass().getSimpleName());
                 return ResponseEntity.status(400).body(Map.of(
                         "status", "ERROR",
                         "message", "Razorpay Error: " + rzpEx.getMessage() + ". Please verify RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env"
@@ -152,6 +157,8 @@ public class OrderController {
             ));
         } catch (Exception e) {
             log.error("Error creating order", e);
+            paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.CREATE_ORDER, null, null,
+                    "unexpected: " + e.getClass().getSimpleName());
             return ResponseEntity.internalServerError().body("Error creating order: " + e.getMessage());
         }
     }
@@ -206,6 +213,8 @@ public class OrderController {
         // Fail-closed signature verification
         if (razorpayKeySecret == null || razorpayKeySecret.isBlank()) {
             log.error("Razorpay key secret not configured; failing closed");
+            paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.VERIFY_CONFIG, rzpOrderId, rzpPaymentId,
+                    "razorpay_key_secret_missing");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Payment gateway verification unavailable");
         }
 
@@ -216,13 +225,16 @@ public class OrderController {
             options.put("razorpay_signature", rzpSignature);
             boolean verified = com.razorpay.Utils.verifyPaymentSignature(options, razorpayKeySecret);
             if (!verified) {
+                paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.VERIFY_SIGNATURE, rzpOrderId, rzpPaymentId,
+                        "signature_mismatch");
                 return ResponseEntity.badRequest().body(Map.of(
                         "status", "ERROR",
                         "message", "Invalid signature"
                 ));
             }
         } catch (Exception sigEx) {
-            log.warn("Signature verification failed: {}", sigEx.getMessage());
+            paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.VERIFY_SIGNATURE, rzpOrderId, rzpPaymentId,
+                    "signature_error: " + sigEx.getClass().getSimpleName());
             return ResponseEntity.badRequest().body(Map.of(
                     "status", "ERROR",
                     "message", "Invalid signature: " + sigEx.getMessage()
@@ -269,7 +281,9 @@ public class OrderController {
             org.springframework.http.HttpEntity<Map<String, Object>> req = new org.springframework.http.HttpEntity<>(body, headers);
             restTemplate.postForEntity(url, req, String.class);
         } catch (Exception e) {
-            log.warn("Enrollment trigger failed: {}", e.getMessage());
+            // The payment is captured; enrolment must be retried (Docs/runbooks/failed-payment.md).
+            paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.ENROLL, rzpOrderId, rzpPaymentId,
+                    "internal_enroll: " + e.getClass().getSimpleName());
         }
 
         return ResponseEntity.ok(Map.of(

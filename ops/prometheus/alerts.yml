@@ -1,0 +1,63 @@
+# W8-08: alert rules (spec §7 budgets; runbooks in Docs/runbooks/).
+groups:
+  - name: learnsphere
+    rules:
+      - alert: LearnSphereServiceDown
+        expr: up{job=~"learnsphere-.*"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }} is not answering metrics scrapes"
+          runbook: Docs/runbooks/service-down.md
+
+      - alert: LearnSphereApiLatencyHigh
+        # spec §7: catalogue/dashboard/player p95 < 1 s.
+        expr: |
+          histogram_quantile(0.95, sum by (le, application) (
+            rate(http_server_requests_seconds_bucket{uri!~"/actuator.*"}[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.application }} p95 latency above 1 s for 10 min"
+          runbook: Docs/runbooks/high-latency.md
+
+      - alert: LearnSphereApiErrorRateHigh
+        expr: |
+          sum by (application) (rate(http_server_requests_seconds_count{status=~"5..", uri!~"/actuator.*"}[5m]))
+            / sum by (application) (rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[5m])) > 0.02
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.application }} 5xx rate above 2 % for 10 min"
+          runbook: Docs/runbooks/high-error-rate.md
+
+      - alert: LearnSpherePaidButNotEnrolled
+        # The gateway captured the money but /internal/enroll failed: a learner paid and has no access.
+        expr: sum(increase(learnsphere_payment_failures_total{stage="enroll"}[15m])) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "A captured payment could not be turned into an enrolment"
+          runbook: Docs/runbooks/failed-payment.md
+
+      - alert: LearnSpherePaymentVerificationUnavailable
+        expr: sum(increase(learnsphere_payment_failures_total{stage=~"verify_config|create_order|webhook_error"}[15m])) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "Checkout cannot create or verify payments ({{ $value }} failures in 15 min)"
+          runbook: Docs/runbooks/failed-payment.md
+
+      - alert: LearnSpherePaymentSignatureFailures
+        # Forged or replayed callbacks, or a wrong key/secret after a rotation.
+        expr: sum(increase(learnsphere_payment_failures_total{stage=~"verify_signature|webhook_signature"}[15m])) > 5
+        labels: { severity: warning }
+        annotations:
+          summary: "More than 5 payment signature failures in 15 min"
+          runbook: Docs/runbooks/failed-payment.md
+
+      - alert: LearnSphereDbPoolSaturated
+        expr: max by (application) (hikaricp_connections_pending) > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.application }} is waiting for database connections"
+          runbook: Docs/runbooks/high-latency.md

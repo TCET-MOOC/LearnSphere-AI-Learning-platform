@@ -36,7 +36,11 @@ public class WebhookController {
     @Value("${main.backend.url}")
     private String mainBackendUrl;
 
-    public WebhookController(OrderRepository orderRepository, PaymentRepository paymentRepository, RestTemplate restTemplate) {
+    private final com.learnsphere.payments.observability.PaymentFailures paymentFailures;
+
+    public WebhookController(OrderRepository orderRepository, PaymentRepository paymentRepository, RestTemplate restTemplate,
+                             com.learnsphere.payments.observability.PaymentFailures paymentFailures) {
+        this.paymentFailures = paymentFailures;
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
         this.restTemplate = restTemplate;
@@ -50,6 +54,8 @@ public class WebhookController {
         try {
             boolean isSignatureValid = Utils.verifyWebhookSignature(payload, signature, webhookSecret);
             if (!isSignatureValid) {
+                paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.WEBHOOK_SIGNATURE, null, null,
+                        "webhook_signature_mismatch");
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid signature");
             }
 
@@ -87,6 +93,8 @@ public class WebhookController {
                     enrollStudent(order, rzpPaymentId);
                 }
             } else if ("payment.failed".equals(event)) {
+                paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.GATEWAY_FAILED, rzpOrderId, rzpPaymentId,
+                        paymentEntity.optString("error_code", "gateway_reported_failure"));
                 Optional<Order> orderOpt = orderRepository.findByRazorpayOrderId(rzpOrderId);
                 if (orderOpt.isPresent()) {
                     Order order = orderOpt.get();
@@ -106,6 +114,8 @@ public class WebhookController {
             return ResponseEntity.ok("OK");
         } catch (Exception e) {
             log.error("Error processing Razorpay webhook", e);
+            paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.WEBHOOK_ERROR, null, null,
+                    "unexpected: " + e.getClass().getSimpleName());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error processing webhook");
         }
     }
@@ -130,10 +140,12 @@ public class WebhookController {
             
             ResponseEntity<String> response = restTemplate.postForEntity(url, request, String.class);
             if (!response.getStatusCode().is2xxSuccessful()) {
-                log.error("Failed to enroll student: {}", response.getBody());
+                paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.ENROLL, order.getRazorpayOrderId(), paymentId,
+                        "internal_enroll_status: " + response.getStatusCode().value());
             }
         } catch (Exception e) {
-            log.error("Error calling main backend: {}", e.getMessage());
+            paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.ENROLL, order.getRazorpayOrderId(), paymentId,
+                    "internal_enroll: " + e.getClass().getSimpleName());
         }
     }
 }
