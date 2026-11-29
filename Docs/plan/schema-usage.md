@@ -38,7 +38,7 @@ The route-level matrix is §1a (W7-06, 2026-11-03).
 | Profile & settings (all roles) | SCR-26, SCR-41, SCR-61 | `users`, `user_roles`, `roles`, `colleges`, `departments` | `users`, `audit_log` | API-backed saves only; no local-only success toast; unsupported controls removed (AUD-10…AUD-13; BR-24); password self-only; no role self-assignment (AC-03) |
 | Teacher dashboard | SCR-30 | `courses`, `enrollments`, `user_progress`, `test_attempts`, `payments`, `royalties` | — | All aggregates scoped to own courses (`[B-F7]`) |
 | My courses / course editor | SCR-31, SCR-32 | `courses`, `module`, `course_content`, `assignment`, `departments` | same | Ownership + affiliation gate (AC-04, A-24) |
-| Upload / media source | SCR-33 | `course_content` (source descriptor), `module` | `course_content`, private `uploads` | Storage port; 200 MB; MP4/WebM; random key; no public path; optional YouTube publish job (A-25; W2-12, W2-13) |
+| Upload / media source | SCR-33 | `course_content` (source descriptor), `module` | `course_content`, `stored_files`, private `uploads` | Storage port; 200 MB; MP4/WebM; random key; no public path; optional YouTube publish job (A-25; W2-12, W2-13) |
 | Students & standings | SCR-34 | `enrollments`, `user_progress`, `test_attempts`, `leaderboard`, `users` | — | Teacher owns course; no global roster (`spec §5`; `[C-F3]`) |
 | Teacher assessments | SCR-35 | `tests` (+ `content_id`/delivery fields), `questions`, `question_options` → `extra`, `test_attempts`, `student_answers` | `tests`, `questions` | `extra` canonical; one post-video quiz per content; no direct entity exposure (A-12, A-27; W4-11) |
 | Live / trending / royalties | SCR-36, SCR-37, SCR-38 | `live_sessions`, `courses`, `enrollments`, `royalties`, `payouts`, `payments` | `live_sessions`, `payouts` | Royalty reads ledger only (A-21, A-22) |
@@ -94,25 +94,60 @@ The initial `V1__baseline.sql` in each service is the deployed-schema capture (3
 
 | Migration | Adds / changes | Why |
 |---|---|---|
-| M-01 | `courses.department_id` FK + index; backfill from `courses.department` | A-03; `[B-F2]` |
-| M-02 | `course_content.legacy_lecture_id`; copy `lectures` → `course_content`; keep `lectures` read-only | A-05; `[B-F1]` |
-| M-03 | Unique `(user_id, course_id, role)` on `enrollments`; dedupe first | AC-10; `[C-F1]` |
-| M-04 | Unique `(user_id, content_id)` on `user_progress`; `progress_percent NUMERIC(5,2)`; dedupe first | AC-11/12; A-08, A-10 |
-| M-05 | Unique `(attempt_id, question_id)` on `student_answers`; dedupe (keep latest) first | AC-16; `[D-F4]` |
-| M-06 | Convert existing `questions.extra` TEXT → JSONB; migrate `question_options`; drop collection table | A-12; `[D-F8]` |
-| M-07 | Ledger integrity on existing `payments`: UNIQUE `gateway_payment_id` (dedupe first), NOT NULL `user_id`/`course_id`/`amount`, CHECK `amount > 0`, index `(status, paid_at)`, normalise status (`PENDING→CREATED`, `SUCCESS→PAID`) | A-21; `[F-F8…F-F10]` |
-| M-08 | `refresh_tokens`, `audit_log`, `notification_outbox`; indexes on `user_id`, `expires_at`, `status` | A-09, A-17, §6.10 |
-| M-09 | `college_entitlements` + unique `(student_id, course_id)`; `affiliation_requests` status index | A-20, A-24 |
-| M-10 | Migrate `discussion_posts` → `post`; verify/enforce thread/parent FKs and indexes; drop legacy table | A-13; `[E-F1]` |
-| M-11 | `test_attempts`: backfill `started_at` from `attempted_at`, add `completed_at`, constrain `status`; add `tests.created_at` | AC-18; `[D-F5, D-F11]` |
-| M-12 | `course_content`: `source_type` (`YOUTUBE`/`UPLOAD`/`EXTERNAL`), `provider_video_id`, `storage_key`, `external_url`, `media_status`, `mime_type`, `size_bytes`; backfill from legacy `file_path`/lecture URLs; `(module_id, position)` index | A-25; F22; W2-12 |
-| M-13 | `youtube_channel_connections` (teacher, channel, encrypted refresh token, scopes, revoked_at) and `media_publish_jobs` (content, idempotency key, status, attempts, provider video id, error code); unique/index constraints | A-25; W2-13 |
-| M-14 | `tests.content_id` FK + backfill from `lectures` via `legacy_lecture_id`; `placement`, `required_for_completion` (default false), `pass_threshold` (default 60), `max_attempts` (default 3; 0 = unlimited); unique partial index for one required post-video quiz per content | A-27; F23; W4-11 |
-| M-15 | `live_sessions`: `source_type` (`YOUTUBE_LIVE`/`HLS`), `provider_video_id`, `source_url` (HTTPS playback URL only), `playback_mode`, `started_at`, `ended_at`; retire the generated `join_url` placeholder; reject RTMP/stream keys | A-26; F22; W5-10 |
+| M-01 | `courses.department_id` FK + index; backfill from `courses.department`. **Shipped as `V4__course_department_fk.sql` (W2-01)**: unmatched names are inserted into `departments`, leftovers go to a `General` department; FK `ON DELETE RESTRICT`; the column stays nullable | A-03; `[B-F2]` |
+| M-02 | `course_content.legacy_lecture_id`; copy `lectures` → `course_content`; keep `lectures` read-only. **Shipped as `V5__legacy_lecture_migration.sql` (W2-05)**: unique partial index on `legacy_lecture_id`, a `Lectures` module for each course without one, `user_progress.content_id` backfill; read-only is enforced in code, not by the schema | A-05; `[B-F1]` |
+| M-03 | Unique `(user_id, course_id, role)` on `enrollments`; dedupe first. **Shipped as `V10__unique_enrollment.sql` (W3-01)**: keeps the lowest id; `role` NOT NULL default `STUDENT` | AC-10; `[C-F1]` |
+| M-04 | Unique `(user_id, content_id)` on `user_progress`; `progress_percent NUMERIC(5,2)`; dedupe first. **Shipped as `V11__user_progress_unique_and_decimal.sql` (W3-03)**: keeps the highest progress; clamps to 0–100 | AC-11/12; A-08, A-10 |
+| M-05 | Unique `(attempt_id, question_id)` on `student_answers`; dedupe (keep latest) first. **Shipped as `V16__student_answers_unique_attempt_question.sql` (W4-04)** | AC-16; `[D-F4]` |
+| M-06 | Convert existing `questions.extra` TEXT → JSONB; migrate `question_options`; drop collection table. **Shipped as `V15__question_options_extra_json.sql` (W4-03)**: options are folded into `extra` as a JSON array and `question_options` is dropped, but **`extra` stays TEXT** (JSON text, not JSONB) | A-12; `[D-F8]` |
+| M-07 | Ledger integrity on existing `payments`: UNIQUE `gateway_payment_id` (dedupe first), NOT NULL `user_id`/`course_id`/`amount`, CHECK `amount > 0`, index `(status, paid_at)`, normalise status (`PENDING→CREATED`, `SUCCESS→PAID`). **Not shipped**: no migration up to V30 touches `payments`; V1 still has nullable columns and `payments_status_check` (`PENDING`/`SUCCESS`/`FAILED`) | A-21; `[F-F8…F-F10]` |
+| M-08 | `refresh_tokens`, `audit_log`, `notification_outbox`; indexes on `user_id`, `expires_at`, `status`. **Shipped in three parts:** `V2__audit_log.sql` (W1-11), `V3__refresh_tokens.sql` (W1-05), `V24__notification_outbox.sql` (W5-06); see the ledger below | A-09, A-17, §6.10 |
+| M-09 | `college_entitlements` + unique `(student_id, course_id)`; `affiliation_requests` status index. **Shipped as `V13__college_entitlements.sql` (W3-08)** | A-20, A-24 |
+| M-10 | Migrate `discussion_posts` → `post`; verify/enforce thread/parent FKs and indexes; drop legacy table. **Shipped as `V21__discussion_thread_canonical_migration.sql` (W5-01)**: legacy **root** posts become `discussion_thread` rows; legacy replies are not copied into `post` and are dropped with the table; `flagged` added to both tables; cascading FKs and indexes recreated | A-13; `[E-F1]` |
+| M-11 | `test_attempts`: backfill `started_at` from `attempted_at`, add `completed_at`, constrain `status`; add `tests.created_at`. **Shipped as `V17__test_attempts_lifecycle_timestamps.sql` (W4-06)**: `chk_test_attempts_status` = `IN_PROGRESS`/`COMPLETED`/`ABANDONED` (unknown values become `COMPLETED`); index `(status, started_at)` for the timeout job | AC-18; `[D-F5, D-F11]` |
+| M-12 | `course_content`: `source_type` (`YOUTUBE`/`UPLOAD`/`EXTERNAL`), `provider_video_id`, `storage_key`, `external_url`, `media_status`, `mime_type`, `size_bytes`; backfill from legacy `file_path`/lecture URLs; `(module_id, position)` index. **Shipped as `V8__canonical_media_source.sql` (W2-12)**; `media_status` defaults to `READY` | A-25; F22; W2-12 |
+| M-13 | `youtube_channel_connections` (teacher, channel, encrypted refresh token, scopes, revoked_at) and `media_publish_jobs` (content, idempotency key, status, attempts, provider video id, error code); unique/index constraints. **Shipped as `V9__youtube_publish.sql` (W2-13), with differences:** connections are unique per `user_id` and have `channel_title`, `access_token`, `token_expires_at`, `updated_at` but no `scopes`/`revoked_at`; jobs have `teacher_id`, `privacy_status` (default `unlisted`), `youtube_video_id`, `error_message` but no `attempts` column, and `idempotency_key` is not unique (indexes on content, teacher, status only) | A-25; W2-13 |
+| M-14 | `tests.content_id` FK + backfill from `lectures` via `legacy_lecture_id`; `placement`, `required_for_completion` (default false), `pass_threshold` (default 60), `max_attempts` (default 3; 0 = unlimited); unique partial index for one required post-video quiz per content. **Shipped as `V18__test_max_attempts.sql` (W4-07: nullable `max_attempts`, no column default) and `V20__tests_content_binding_and_delivery.sql` (W4-11: `content_id` → `course_content` `ON DELETE SET NULL`, `placement` default `POST_VIDEO`, `required_for_completion`, `pass_threshold NUMERIC(5,2)` default 60, null `max_attempts` backfilled to 3, plain index on `content_id`)**. No unique partial index exists; one required quiz per content is enforced in code only | A-27; F23; W4-11 |
+| M-15 | `live_sessions`: `source_type` (`YOUTUBE_LIVE`/`HLS`), `provider_video_id`, `source_url` (HTTPS playback URL only), `playback_mode`, `started_at`, `ended_at`; retire the generated `join_url` placeholder; reject RTMP/stream keys. **Shipped as `V26__live_sessions_real_media_source.sql` (W5-10)**: the six columns (no CHECK on `source_type`) plus a `status` index; the `join_url` column is still in the schema (V1), and the HTTPS/no-RTMP rules are validated in code | A-26; F22; W5-10 |
 | M-16 | `courses`: `subtitle` VARCHAR(160), `level` (CHECK `BEGINNER`/`INTERMEDIATE`/`ADVANCED`/`ALL_LEVELS`, nullable), `language` VARCHAR(35) default `en`, `learning_outcomes`/`requirements`/`target_audience` JSONB default `[]`, `preview_content_id` FK → `course_content` `ON DELETE SET NULL`, `updated_at` (backfill = `created_at`); `users.headline` VARCHAR(120). Additive; migration test on an existing `LIVE` course. **Shipped as `V30__course_overview_fields.sql` (W8-10)**; `CourseOverviewMigrationTests` migrates to V29, inserts a LIVE course, migrates to latest | A-29; F25; W8-10 |
 | M-17 | `content_transcripts` (`content_id` PK → `course_content` ON DELETE CASCADE, `transcript_text` TEXT NOT NULL, `updated_at`, `updated_by` → `users` ON DELETE SET NULL); shipped as `V29__content_transcripts.sql` (W8-04) | Teacher-provided transcripts replace the hard-coded transcript endpoint (decided with the user 2026-11-29); read by enrolled students/staff, `private, no-store`, never cached |
 
-**Shipped so far:** `V2__audit_log.sql` implements the `audit_log` slice of M-08 (append-only table, actor/resource/created-at indexes, `actor_id → users` with `ON DELETE SET NULL`) and adds the unique `(user_id, role_id)` index on `user_roles`, deduplicating legacy rows first. `refresh_tokens` and `notification_outbox` from M-08 are still pending.
+**Flyway ledger (main backend, `learnsphere-backend/src/main/resources/db/migration/`).** Story = the commit that added the file (`git log --diff-filter=A`). Rows without an `M-xx` are story-level migrations the plan table above does not list.
+
+| Version | Story | Plan | Adds / changes |
+|---|---|---|---|
+| `V1__baseline.sql` | P0-04 | — | Deployed-schema capture (schema only) |
+| `V2__audit_log.sql` | W1-11 | M-08 | `audit_log` (append-only; actor/resource/created-at indexes; `actor_id → users` `ON DELETE SET NULL`); unique `(user_id, role_id)` on `user_roles` after deduplicating legacy rows |
+| `V3__refresh_tokens.sql` | W1-05 | M-08 | `refresh_tokens` (`user_id → users` `ON DELETE CASCADE`, unique `token`, `family_id`, `status` default `ACTIVE`, `replaced_by_token`, `expires_at`, `created_at`); indexes on `user_id`, `family_id`, `expires_at`, `status` |
+| `V4__course_department_fk.sql` | W2-01 | M-01 | `courses.department_id` → `departments` `ON DELETE RESTRICT` + index; backfill by name, `General` fallback |
+| `V5__legacy_lecture_migration.sql` | W2-05 | M-02 | `course_content.legacy_lecture_id` (unique where not null); `lectures` copied 1:1 into `course_content`; `user_progress.content_id` backfilled |
+| `V6__stored_files.sql` | W2-07 | — | `stored_files` (`file_key` VARCHAR(128) unique, `owner_id` without FK, `original_filename`, `content_type`, `size_bytes`, `storage_path`, `created_at`); indexes on `file_key`, `owner_id`. Opaque keys for private downloads (BR-26) |
+| `V7__notes_bookmarks_content_rebind.sql` | W2-08 | — | `notes.content_id` and `bookmarks.content_id` → `course_content` `ON DELETE CASCADE` + indexes; backfilled from `lecture_id` via `legacy_lecture_id` (A-15) |
+| `V8__canonical_media_source.sql` | W2-12 | M-12 | `course_content` media descriptor columns; `(module_id, position)` and `storage_key` indexes; backfill from `file_path` (YouTube → `YOUTUBE`, `/api/files/` → `UPLOAD`, rest → `EXTERNAL`) |
+| `V9__youtube_publish.sql` | W2-13 | M-13 | `youtube_channel_connections` (unique `user_id`) and `media_publish_jobs` (content/teacher FKs `ON DELETE CASCADE`; content, teacher, status indexes) |
+| `V10__unique_enrollment.sql` | W3-01 | M-03 | `uq_enrollments_user_course_role`; `role` NOT NULL default `STUDENT` |
+| `V11__user_progress_unique_and_decimal.sql` | W3-03 | M-04 | `uq_user_progress_user_content`; `progress_percent NUMERIC(5,2)` clamped 0–100 |
+| `V12__unique_certificate.sql` | W3-06 | — | `uq_certificates_user_course_type` unique `(user_id, course_id, type)`, oldest row kept; idempotent issuance |
+| `V13__college_entitlements.sql` | W3-08 | M-09 | `college_entitlements` (`student_id`, `course_id`, `college_id`, `grant_type` default `SAME_COLLEGE`, `granted_at`/`granted_by`, `revoked`/`revoked_at`/`revoked_by`, `reason`; unique `(student_id, course_id)`); `affiliation_requests(status)` index |
+| `V14__hot_path_query_indexes.sql` | W3-13 | — | Read-path indexes on `enrollments` (`user_id`, `course_id`), `user_progress` (`user_id`, `(user_id, completed_at)`, `lecture_id`), `leaderboard` (`(course_id, avg_score DESC)`, `user_id`), `test_attempts` (`user_id`, `test_id`, `(user_id, test_id)`), `course_content (module_id, position)` (NFR-02) |
+| `V15__question_options_extra_json.sql` | W4-03 | M-06 | `question_options` folded into `questions.extra` (JSON array stored as TEXT); table dropped |
+| `V16__student_answers_unique_attempt_question.sql` | W4-04 | M-05 | `uq_student_answers_attempt_question`; latest row kept |
+| `V17__test_attempts_lifecycle_timestamps.sql` | W4-06 | M-11 | `test_attempts.started_at`/`completed_at`, `chk_test_attempts_status`, `(status, started_at)` index; `tests.created_at` |
+| `V18__test_max_attempts.sql` | W4-07 | M-14 | `tests.max_attempts` INTEGER (nullable) |
+| `V19__numeric_score_marks_migration.sql` | W4-08 | — | `questions.marks`, `student_answers.marks_awarded`, `test_attempts.score` → `NUMERIC(8,2)` (A-10) |
+| `V20__tests_content_binding_and_delivery.sql` | W4-11 | M-14 | `tests.content_id`, `placement`, `required_for_completion`, `pass_threshold`; `max_attempts` backfilled to 3; `content_id` index |
+| `V21__discussion_thread_canonical_migration.sql` | W5-01 | M-10 | Root `discussion_posts` → `discussion_thread`; `discussion_posts` dropped; `flagged` on thread/post; cascading thread/parent/course FKs; thread and post indexes |
+| `V22__moderation_discussion_thread_check.sql` | W5-04 | — | `flagged_content_content_type_check` widened to `DISCUSSION_POST`/`MESSAGE`/`DISCUSSION_THREAD` |
+| `V23__announcements_course_scoping_and_expiry.sql` | W5-05 | — | `announcements.course_id` → `courses` `ON DELETE CASCADE`, `announcements.expires_at`; indexes on `course_id`, `expires_at`, `(pinned DESC, created_at DESC)` (A-17) |
+| `V24__notification_outbox.sql` | W5-06 | M-08 | `notification_outbox` (`event_type`, `aggregate_type`, `aggregate_id`, `recipient_id → users` `ON DELETE CASCADE`, `title`, `body`, `payload`, `status` default `PENDING`, `processed_at`, `retry_count`, `error_message`; unique `(event_type, aggregate_id, recipient_id)`; `(status, created_at)` and `recipient_id` indexes); `notifications` `(user_id, created_at DESC)` and `(user_id, read)` indexes |
+| `V25__conversations_block_support.sql` | W5-08 | — | `conversations.is_blocked` (NOT NULL default false), `blocked_by_user_id → users` `ON DELETE SET NULL`; `is_blocked` index |
+| `V26__live_sessions_real_media_source.sql` | W5-10 | M-15 | `live_sessions` source columns; `status` index |
+| `V27__payout_idempotency_key.sql` | W6-09 | — | `payouts.idempotency_key` with a unique partial index (where not null) (A-22) |
+| `V28__college_verification_status_check.sql` | W6-10 | — | `colleges_verification_status_check` widened to `VERIFIED`/`PENDING`/`REJECTED` (A-24) |
+| `V29__content_transcripts.sql` | W8-04 | M-17 | `content_transcripts` |
+| `V30__course_overview_fields.sql` | W8-10 | M-16 | `courses` overview fields; `users.headline` |
+
+Migration tests: `LectureContentMigrationTests` (V5), `NumericScoreMarksMigrationTests` (V19), `CourseOverviewMigrationTests` (V30). `course_content (module_id, position)` is indexed twice (`idx_course_content_module_position` in V8, `idx_course_content_module_pos` in V14).
 
 **Not added:** a separate `orders` table in the main DB (the microservice owns orders), a `question_options` replacement table (JSON is canonical), a separate `video_assets` table (one descriptor lives on `course_content`), an `is_published` column (derived projection), a second royalty ledger, and any RTMP/WebRTC ingest or recording table (A-26).
 
@@ -144,9 +179,9 @@ The initial `V1__baseline.sql` in each service is the deployed-schema capture (3
 | Royalties are auto-created from all enrolments | Remove auto-reconcile; royalty rows derive from captured ledger rows; a repair job reports, never mints (A-21) |
 | `college_entitlements` absent | Add table; checkout checks it before creating an order; free enrol writes `enrollment` with `role=STUDENT`, no payment (A-20) |
 | `discussion_posts` legacy model | Migrate to `discussion_thread`/`post`; old endpoints return `410` after W5-01 (A-13) |
-| `Notes`/`Bookmarks` point to `Lecture` | Migrate to `course_content_id`; keep `lecture_id` only as a transitional nullable (A-15) |
+| `Notes`/`Bookmarks` point to `Lecture` | `content_id` → `course_content` added and backfilled (V7, W2-08); keep `lecture_id` only as a transitional nullable (A-15) |
 | No audit trail | `audit_log` append-only; written by role/status/course-status/grade/payout/college changes (§6.10) |
-| No notification events | `notification_outbox` + fixed event catalogue; poller idempotent by `(event_type, resource_id, user_id)` (A-17) |
+| No notification events | `notification_outbox` + fixed event catalogue; idempotent by `(event_type, aggregate_id, recipient_id)`, the V24 unique key (A-17; W5-06) |
 
 ---
 

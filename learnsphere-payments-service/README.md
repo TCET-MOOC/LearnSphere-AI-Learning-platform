@@ -4,9 +4,18 @@ This microservice handles Razorpay payment integrations for one-time course purc
 It acts as the single source of truth for payment status via Razorpay Webhooks.
 
 ## Architecture
-- Exposes `POST /api/payments/orders` for the Angular frontend to initiate a payment.
-- Exposes `POST /api/payments/webhook` for Razorpay to confirm payment status.
-- Calls the main LearnSphere backend (`/internal/enroll`) via a secure internal REST call to finalize enrollment once a payment is confirmed.
+- `POST /api/payments/orders` creates a Razorpay order at the **server** price for the signed-in learner.
+- `POST /api/payments/orders/verify` verifies the checkout signature after the Razorpay modal closes.
+- `GET /api/payments/orders/me` lists the signed-in learner's orders.
+- `POST /api/payments/webhook` receives Razorpay events (`payment.captured`, `payment.failed`), verified with `X-Razorpay-Signature`.
+- A confirmed payment enrols the learner through the main backend's `POST /internal/enroll`
+  (`X-Internal-Key` + `X-Service-Id`). The call is idempotent per gateway payment id.
+
+The order endpoints require the learner's access token from the main backend (`Authorization: Bearer …`).
+The service validates it with the same `JWT_SECRET` the backend signs with.
+
+The full contract is in [`../Docs/api/openapi-payments.json`](../Docs/api/openapi-payments.json).
+Outside `prod` the service also serves it live at `/v3/api-docs`, with Swagger UI at `/swagger-ui.html`.
 
 ## Environment Variables
 Every value below is required. There are no secret fallbacks in the source or in
@@ -19,7 +28,16 @@ Every value below is required. There are no secret fallbacks in the source or in
 | `RAZORPAY_KEY_SECRET` | Test Secret Key from the Razorpay Dashboard |
 | `RAZORPAY_WEBHOOK_SECRET` | Secret configured in the Razorpay Webhook settings |
 | `INTERNAL_API_KEY` | Shared secret key with the main backend |
+| `JWT_SECRET` | The backend's access-token signing secret (must match the backend's value) |
 | `MAIN_BACKEND_URL` | Base URL of the main LearnSphere backend (`http://backend:8080` in Compose) |
+
+### Optional
+
+| Variable | Description |
+|----------|-------------|
+| `METRICS_TOKEN` | Bearer token for `GET /actuator/prometheus`. Unset means the endpoint stays closed. See `../ops/prometheus/` and `../Docs/runbooks/failed-payment.md` |
+
+`GET /actuator/health` (with `/liveness` and `/readiness`) is public and shows no details.
 
 ### Database Variables
 The service uses PostgreSQL in every profile. The `local` profile reads `DB_URL`,

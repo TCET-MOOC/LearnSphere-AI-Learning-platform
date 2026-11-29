@@ -1,6 +1,6 @@
 # LearnSphere AI — API catalogue
 
-Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](waves.md) and [`schema-usage.md`](schema-usage.md). Generated from the controller annotations on 2026-10-22, reconciled with the target design and the 2026-10-24 [`audit.md`](../../audit.md).
+Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](waves.md) and [`schema-usage.md`](schema-usage.md). Generated from the controller annotations on 2026-10-22, reconciled with the target design and the 2026-10-24 [`audit.md`](../../audit.md); reconciled again with the generated OpenAPI document on 2026-11-30.
 
 **Conventions**
 
@@ -107,9 +107,22 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | POST | `/api/admin/colleges` | admin | Harden |  |
 | DELETE | `/api/admin/colleges/{collegeId}` | admin | Harden |  |
 | PUT | `/api/admin/colleges/{collegeId}/verify` | admin | Harden |  |
+| POST | `/api/admin/colleges/{collegeId}/verify` | admin | Harden | POST alias of `PUT …/verify` (same handler) |
+| PUT | `/api/admin/colleges/{collegeId}/verification` | admin | Live (W6-10) | Alias of `PUT …/verify`: sets `VERIFIED`; audit `COLLEGE_STATUS_CHANGED`; unknown id → 404 |
+| DELETE | `/api/admin/colleges/{collegeId}/reject` | admin | Live (W6-10) | Same handler as `DELETE /api/admin/colleges/{collegeId}`: sets `REJECTED` (no row is deleted); audit `COLLEGE_STATUS_CHANGED`; unknown id → 404 |
+| POST | `/api/admin/colleges/{collegeId}/reject` | admin | Live (W6-10) | POST alias of the reject handler |
 | GET | `/api/admin/colleges/affiliations` | admin | Harden |  |
 | PUT | `/api/admin/colleges/affiliations/{requestId}/approve` | admin | Harden |  |
+| POST | `/api/admin/colleges/affiliations/{requestId}/approve` | admin | Live (W6-10) | POST alias of the PUT approve handler |
 | PUT | `/api/admin/colleges/affiliations/{requestId}/reject` | admin | Harden |  |
+| POST | `/api/admin/colleges/affiliations/{requestId}/reject` | admin | Live (W6-10) | POST alias of the PUT reject handler |
+| GET | `/api/admin/affiliations` | admin | Live (W6-10) | Alias of `GET /api/admin/colleges/affiliations` (same handler); `private, no-store` |
+| PUT | `/api/admin/affiliations/{requestId}/approve` | admin | Live (W6-10) | Alias of the `/colleges/affiliations/…/approve` handler: `APPROVED`, sets the teacher's college, assigns `TEACHER` if missing; audit; unknown id → 404 |
+| POST | `/api/admin/affiliations/{requestId}/approve` | admin | Live (W6-10) | POST alias of the approve handler |
+| PUT | `/api/admin/affiliations/{requestId}/reject` | admin | Live (W6-10) | Alias of the `/colleges/affiliations/…/reject` handler: `REJECTED`; notifies the teacher; audit `AFFILIATION_REJECTED`; unknown id → 404 |
+| POST | `/api/admin/affiliations/{requestId}/reject` | admin | Live (W6-10) | POST alias of the reject handler |
+| GET | `/api/admin/audit` | admin | Live (W1-03) | Canonical audit read: `PageResponse` (default size 20, id desc); filters `actorId`, `resourceType`, `resourceId`, `action`; read-only; `private, no-store` |
+| GET | `/api/admin/audit-logs` | admin | Live (W6-10) | Alias of `GET /api/admin/audit` (same handler and filters); `private, no-store` |
 | GET | `/api/admin/users` | admin | Harden | W7-12: `PageResponse` (`page`, `size` ≤ 100, ordered by id); filters `role`/`status`/`search` apply before paging; `private, no-store` |
 | PUT | `/api/admin/users/{id}/status` | admin | Harden |  |
 | GET | `/api/admin/users/activity-summary` | admin | Harden |  |
@@ -141,6 +154,8 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | GET | `/api/assignments/{id}/submissions` | staff | Live |  |
 | POST | `/api/assignments/{id}/submissions` | student | Harden |  |
 | DELETE | `/api/contents/{id}` | teacher | Harden |  |
+| PUT | `/api/contents/{id}/reorder` | staff | Live (W2-04) | `requireContentStaff` (foreign → 404). `{position}` (clamped to 1..n) or `{orderedIds}` for the whole module; positions re-normalised 1..n |
+| GET | `/api/contents/{id}/stream` | signed URL | Live (W2-12) | `permitAll`; authorised only by the HMAC `sig` over (`id`, `u`, `exp`) issued by `/playback` (constant-time compare; expired, missing or invalid → 403). `UPLOAD` sources only (else 404); `Range` supported; `private, no-store` |
 | GET | `/api/contents/{contentId}/playback` | entitled / preview | Live (W8-13) | VIDEO only; `UPLOAD` → `{kind:'UPLOAD', url, expiresAt}`; `YOUTUBE` → `{kind:'YOUTUBE', videoId, embedUrl}`; `EXTERNAL` → `{kind:'EXTERNAL', url}`; students need published+enrolled, staff may preview own draft; no storage key/path; `private, no-store` (W2-12; BR-26); W8-13: the course's current preview item (a `VIDEO`) is issued without enrolment, even anonymously, only while the course is `LIVE` (preview of a non-LIVE course → 404); any other item anonymously → 401, signed-in non-enrolled → 404; the preview id is read per request (no descriptor caching) |
 | GET | `/api/contents/{id}` | enrolled | Harden | Metadata only; playback is a separate descriptor; no raw storage path (W2-12) |
 | PUT | `/api/contents/{id}` | teacher | Harden | Validate `YOUTUBE`/`UPLOAD`/`EXTERNAL` source descriptor; explicit switch to an already-published YouTube copy or back to local; reject mixed sources (W2-12/W2-13) |
@@ -149,7 +164,9 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | POST | `/api/courses` | teacher | Harden | Invalidates published catalogue cache after commit |
 | GET | `/api/courses/{courseId}/modules` | public | Live |  |
 | POST | `/api/courses/{courseId}/modules` | teacher | Harden |  |
+| PUT | `/api/courses/{courseId}/modules/reorder` | staff | Live (W2-04) | `requireCourseStaff` (foreign → 404). `{orderedIds}`; ids not in the course are ignored, unlisted modules keep their order after them; positions 1..n |
 | DELETE | `/api/courses/{id}` | teacher | Harden |  |
+| POST | `/api/courses/{id}/restore` | staff | Live (W2-03) | `TEACHER`/`ADMIN`; `requireCourseStaff` (foreign → 404). `ARCHIVED` → `DRAFT` only (else 400); invalidates the public course cache |
 | GET | `/api/courses/{id}` | public | Live (W8-10) | `LIVE` detail only (draft/staff view bypasses the cache). Adds overview (`subtitle`, `level`, `language`, `learningOutcomes`, `requirements`, `targetAudience`, `previewContentId`, `updatedAt`), server-computed `stats` (`enrolledCount` students, `totalVideoSeconds`, `itemCount`, `ratingAverage` null when unrated, `ratingCount`) and `instructor` (`id`, `name`, `avatarUrl`, `headline`); never e-mail, media source, storage key or answers. Public cache ≤ 60 s + `ETag`; invalidated after commit on course edit, enrolment and review writes (`PublicReadInvalidationListener`). Fixed: 500 (lazy teacher) outside a transaction |
 | GET | `/api/courses/{id}/outline` | public | Live (W8-11) | `LIVE` only; any other status or unknown id → the same 404 (`NOT_FOUND`, "Course not found"). `{courseId, modules:[{moduleId, title, position, items:[{contentId, title, type, durationSeconds, position, isPreview}]}]}`; no source/key/URL field. Three projection statements per request (no N+1). Public cache ≤ 60 s + `ETag`/304, cleared by `invalidateCourse` (curriculum, preview and course edits) |
 | GET | `/api/instructors/{id}` | public | Live (W8-12) | Exists only for a `TEACHER` who is `ACTIVE` with ≥ 1 `LIVE` course; student, FLAGGED, BLACKLISTED, no-LIVE-course and unknown ids return the same 404 ("Instructor not found"). Public fields: `id`, `name`, `avatarUrl`, `headline`, `bio`, `department`, `college` (only for an APPROVED affiliation to a VERIFIED college); `stats` over LIVE courses (`liveCourses`, distinct `studentsTaught`, `ratingAverage` null when unrated, `ratingCount`); LIVE `courses` cards. Never e-mail, status, balances or learner identities. Public cache ≤ 60 s + `ETag`/304, invalidated after commit on profile update, publish/archive, enrolment and review writes |
@@ -159,10 +176,12 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | DELETE | `/api/modules/{id}` | teacher | Harden |  |
 | GET | `/api/modules/{id}` | enrolled | Live |  |
 | PUT | `/api/modules/{id}` | teacher | Harden |  |
+| PUT | `/api/modules/{id}/reorder` | staff | Live (W2-04) | `requireModuleStaff` (foreign → 404). `{position}` (clamped) or `{orderedIds}` for the course; positions re-normalised 1..n |
 | GET | `/api/modules/{id}/assignments` | enrolled | Live |  |
 | POST | `/api/modules/{id}/assignments` | teacher | Harden |  |
 | GET | `/api/modules/{id}/contents` | enrolled | Live |  |
 | POST | `/api/modules/{id}/contents` | teacher | Harden |  |
+| PUT | `/api/modules/{id}/contents/reorder` | staff | Live (W2-04) | `requireModuleStaff` (foreign → 404). `{orderedIds}`; foreign ids ignored, unlisted items appended; positions 1..n |
 | GET | `/api/submissions/{id}` | self | Live |  |
 | PATCH | `/api/submissions/{id}/grade` | staff | Live |  |
 | GET | `/api/submissions/me` | self | Live |  |
@@ -170,6 +189,7 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | POST | `/api/teacher/courses` | teacher | Live |  |
 | DELETE | `/api/teacher/courses/{id}` | teacher | Live |  |
 | PUT | `/api/teacher/courses/{id}` | teacher | Live (W8-10) | Alias of `PUT /api/courses/{id}` (same ownership helper and overview contract) |
+| POST | `/api/teacher/courses/{id}/restore` | staff | Live (W2-03) | Alias of `POST /api/courses/{id}/restore` (same handler) |
 | POST | `/api/teacher/courses/{id}/bulk-lectures` | teacher | Live |  |
 | POST | `/api/teacher/courses/{id}/lectures` | teacher | Harden | legacy Lecture; migrate (A-05) |
 | DELETE | `/api/teacher/lectures/{id}` | teacher | Harden | legacy Lecture; migrate (A-05) |
@@ -198,6 +218,11 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | POST | `/api/certificates/issue` | self | Harden | lecture-based; hard-coded grade |
 | GET | `/api/certificates/verify/{code}` | public | Live |  |
 | GET | `/api/courses/{courseId}/enrollments` | staff | Harden | no ownership check |
+| GET | `/api/courses/{courseId}/entitlement` | self (internal key for another user) | Live (W3-08; hardened W8-17) | `{eligible, reason (SAME_COLLEGE/ADMIN_OVERRIDE/NONE), collegeName, courseId}` for the caller. The `userId` query parameter is honoured only with the real `X-Internal-Key` (constant-time compare; the payments service uses it at checkout); a missing or forged key is ignored and the caller's own status is returned. `private, no-store` |
+| POST | `/api/admin/entitlements` | admin | Live (W3-08) | Grant a same-college admin override `{studentId, courseId, reason}` |
+| DELETE | `/api/admin/entitlements/{id}` | admin | Live (W3-08) | Revoke an entitlement (optional `{reason}`); 204 |
+| GET | `/api/admin/entitlements/student/{studentId}` | admin | Live (W3-08) | A student's entitlements; `private, no-store` |
+| GET | `/api/admin/entitlements/course/{courseId}` | admin | Live (W3-08) | A course's entitlements; `private, no-store` |
 | GET | `/api/courses/{courseId}/leaderboard` | enrolled | Harden | Materialised table; `private, no-store`, no shared cache (W3-07/W3-13) |
 | POST | `/api/enrollments` | self | Harden | accepts body userId; no unique key |
 | DELETE | `/api/enrollments/{id}` | self | Harden |  |
@@ -250,6 +275,8 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | PUT | `/api/teacher/tests/{testId}` | teacher | Harden | Update content binding/delivery fields; cannot move to foreign content; audit (W4-11) |
 | POST | `/api/teacher/tests/{testId}/questions` | teacher | Harden |  |
 | POST | `/api/teacher/tests/{testId}/questions/bulk` | teacher | Harden |  |
+| PUT | `/api/teacher/tests/{testId}/questions/{questionId}` | staff | Live (W4-02) | `requireTestStaff` + `requireQuestionStaff`; question not in that test → 404. Partial update (body, type, marks, options, extra, `correctAnswer`); MCQ answer re-validated; staff-only response |
+| DELETE | `/api/teacher/tests/{testId}/questions/{questionId}` | staff | Live (W4-02) | Same checks as the PUT; 204 |
 | GET | `/api/teacher/tests/content/{contentId}` | teacher | New | Post-video quiz attached to owned content (W4-11) |
 | GET | `/api/teacher/tests/course/{courseId}` | teacher | Harden |  |
 | GET | `/api/teacher/tests/lecture/{lectureId}` | teacher | Harden | Legacy alias; W4-11 moves clients to content |
@@ -282,12 +309,18 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | DELETE | `/api/bookmarks/{id}` | self | Harden |  |
 | DELETE | `/api/bookmarks/lecture/{lectureId}` | self | Harden |  |
 | GET | `/api/bookmarks/lecture/{lectureId}` | self | Harden |  |
+| DELETE | `/api/bookmarks/content/{contentId}` | self | Live (W2-08) | Deletes the caller's bookmarks on that content only (scoped by principal); 204, idempotent |
+| GET | `/api/bookmarks/content/{contentId}` | self | Live (W2-08) | The caller's bookmarks on that content (scoped by principal) |
 | POST | `/api/censor` | auth | Live |  |
 | GET | `/api/conversations` | self | Live |  |
 | POST | `/api/conversations` | self | Live |  |
 | GET | `/api/conversations/{id}/messages` | self | Live |  |
 | POST | `/api/conversations/{id}/messages` | self | Live |  |
+| POST | `/api/conversations/{id}/block` | self | Live (W5-08) | Participant or admin (else 404); records the blocker; `private, no-store` |
+| POST | `/api/conversations/{id}/report` | self | Live (W5-08) | Participant or admin (else 404); files a `PENDING` `MESSAGE` flag on the latest message (`{reason}`, default `SPAM`); `private, no-store` |
+| POST | `/api/conversations/{id}/unblock` | self | Live (W5-08) | Participant or admin (else 404); only the blocker or an admin may unblock (else 400); `private, no-store` |
 | GET | `/api/courses/{courseId}/discussion` | enrolled | Retire | legacy model; retire (A-13) |
+| GET | `/api/courses/{courseId}/announcements` | enrolled | Live (W5-05) | `requireEnrolled` (enrolled, course staff or admin; else 404); active announcements of that course only; `private, no-store` |
 | GET | `/api/courses/{courseId}/feedback` | public | Live |  |
 | POST | `/api/courses/{courseId}/feedback` | enrolled | Harden |  |
 | GET | `/api/courses/{courseId}/feedback/avg` | public | Live | Public aggregate cache ≤ 60 s; invalidated on feedback write (W5-09; NFR-03) |
@@ -306,7 +339,9 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | PUT | `/api/notifications/{id}/read` | self | Live |  |
 | PUT | `/api/notifications/read-all` | self | Live |  |
 | GET | `/api/notifications/unread-count` | self | Live |  |
+| POST | `/api/notifications/outbox/process` | admin | Live (W8-17) | On-demand outbox delivery; the scheduler also runs it. Returns `{processed}`; `private, no-store` (added W5-06; admin-only since W8-17) |
 | DELETE | `/api/posts/{id}` | enrolled | Harden |  |
+| POST | `/api/posts/{id}/flag` | enrolled | Live (W5-04) | `requireEnrolled` on the post's course (else 404); marks the post flagged and files a `PENDING` flag (`{reason}`, default `SPAM`); `private, no-store` |
 | PUT | `/api/posts/{id}` | enrolled | Harden |  |
 | GET | `/api/teacher/live-sessions` | teacher | Live |  |
 | POST | `/api/teacher/live-sessions` | teacher | Harden | Accept/validate `sourceType` + HTTPS HLS/YouTube `sourceUrl`; reject RTMP/stream keys; no placeholder join link (W5-10; A-26) |
@@ -316,6 +351,7 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | DELETE | `/api/threads/{id}` | enrolled | Harden |  |
 | GET | `/api/threads/{id}` | enrolled | Harden |  |
 | PUT | `/api/threads/{id}` | enrolled | Harden |  |
+| POST | `/api/threads/{id}/flag` | enrolled | Live (W5-04) | `requireEnrolled` on the thread's course (else 404); marks the thread flagged and files a `PENDING` flag; `private, no-store` |
 | GET | `/api/threads/{id}/posts` | enrolled | Harden |  |
 | POST | `/api/threads/{id}/posts` | enrolled | Harden |  |
 

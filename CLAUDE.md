@@ -49,7 +49,7 @@ Ports: backend 8080, payments 8081, frontend 4200, PostgreSQL 5432 (`MOOC`, `lea
 ## Workflow (story loop and wave gate)
 
 - One story at a time, in `Docs/plan/waves.md` order. Do not start a story until the previous ID is ticked.
-- Per story: write the failing test first (red) → smallest implementation (green) → refactor → unit + edge-case + integration + affected E2E tests → cache/query/visual checks where applicable → fast suite for everything built so far → tick `TRACKER.md` with test evidence → commit → push. Docs/config-only stories use a verification checklist instead.
+- Per story: write the failing test first (red) → smallest implementation (green) → refactor → unit + edge-case + integration + affected E2E tests → cache/query/visual checks where applicable → fast suite for everything built so far → tick the story in `TRACKER.md` and add its test-evidence block under its wave in `Docs/tracker-history.md` → commit → push. Docs/config-only stories use a verification checklist instead.
 - **Commit convention:** `<ID>: <story title>` (`P0-nn`, `W<wave>-nn`, `H-nn`). One story = one commit; the body lists the failing test names and the red/green commands.
 - **Wave trigger/gate:** a wave starts only when its trigger in `PLAN.md` §10.3 is met. When the last story is ticked, run the full suite across Phase 0 and all earlier waves, check the wave's Exit criteria and audit overlay, record the result in `TRACKER.md`, then commit `Wave <n> complete` and tag `wave-<n>-done`. No next wave until it is green.
 - Record any divergence from `PLAN.md` in `TRACKER.md` §4 with date and reason. Never silently "fix" the plan.
