@@ -56,8 +56,21 @@ public class MediaPlaybackServiceImpl implements MediaPlaybackService {
             throw new ResourceNotFoundException("Content not associated with a course: " + contentId);
         }
 
-        Long courseId = content.getModule().getCourse().getId();
-        ownershipService.requireEnrolled(courseId, principal);
+        com.MOOC.OnlineLearningPlatfrom.Entity.Course course = content.getModule().getCourse();
+        Long courseId = course.getId();
+        // W8-13 (A-29; AC-28): the course's current preview item plays without enrolment while the course is LIVE.
+        // The preview id is read on every request, so changing or clearing it takes effect immediately.
+        boolean isPreview = contentId.equals(course.getPreviewContentId());
+        if (isPreview && course.getStatus() == com.MOOC.OnlineLearningPlatfrom.Entity.Course.Status.LIVE) {
+            // allowed for anyone, including anonymous visitors
+        } else if (principal == null || principal.getUser() == null) {
+            if (isPreview) {
+                throw new ResourceNotFoundException("Content not found: " + contentId);
+            }
+            throw new org.springframework.security.authentication.AuthenticationCredentialsNotFoundException("Sign in to play this item");
+        } else {
+            ownershipService.requireEnrolled(courseId, principal);
+        }
 
         String sourceType = content.getSourceType();
         if (sourceType == null || sourceType.isBlank()) {

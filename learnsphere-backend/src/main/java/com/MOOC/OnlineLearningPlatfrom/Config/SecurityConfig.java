@@ -106,6 +106,8 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/instructors/*").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/certificates/verify/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/contents/*/stream").permitAll()
+                        // W8-13: the service enforces enrolment except for the LIVE course's preview item.
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/contents/*/playback").permitAll()
                         .requestMatchers("/api/users/me").authenticated()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/user-roles/**").hasRole("ADMIN")
