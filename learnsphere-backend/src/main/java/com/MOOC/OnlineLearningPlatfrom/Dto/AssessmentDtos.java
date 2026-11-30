@@ -34,6 +34,11 @@ public class AssessmentDtos {
         private Integer maxAttempts;
 
         public static TestSummaryDto from(Test test) {
+            return from(test, test.getQuestions() != null ? test.getQuestions().size() : 0);
+        }
+
+        /** H-03: with a pre-computed question count, so a list does not load every test's questions. */
+        public static TestSummaryDto from(Test test, int questionCount) {
             TestSummaryDto dto = new TestSummaryDto();
             dto.id = test.getTestId();
             if (test.getCourse() != null) {
@@ -49,7 +54,7 @@ public class AssessmentDtos {
             dto.title = test.getTitle();
             dto.durationMinutes = test.getDurationMinutes();
             dto.isRemedial = test.getIsRemedial();
-            dto.questionCount = test.getQuestions() != null ? test.getQuestions().size() : 0;
+            dto.questionCount = questionCount;
             dto.scheduledAt = test.getScheduledAt();
             dto.placement = test.getPlacement();
             dto.requiredForCompletion = test.getRequiredForCompletion();

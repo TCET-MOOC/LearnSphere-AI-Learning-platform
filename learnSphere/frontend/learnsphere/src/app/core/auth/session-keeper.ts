@@ -1,4 +1,5 @@
-import { EnvironmentProviders, Injectable, inject, provideEnvironmentInitializer } from '@angular/core';
+import { EnvironmentProviders, Injectable, PLATFORM_ID, inject, provideEnvironmentInitializer } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from './auth.service';
@@ -79,7 +80,9 @@ export class SessionKeeper {
   }
 }
 
-/** Starts the SessionKeeper with the app (after the start-up session restore). */
+/** Starts the SessionKeeper with the app (after the start-up session restore); browser only (H-03 prerender). */
 export function provideSessionKeeper(): EnvironmentProviders {
-  return provideEnvironmentInitializer(() => inject(SessionKeeper).start());
+  return provideEnvironmentInitializer(() => {
+    if (isPlatformBrowser(inject(PLATFORM_ID))) inject(SessionKeeper).start();
+  });
 }

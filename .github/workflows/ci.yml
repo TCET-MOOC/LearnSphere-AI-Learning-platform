@@ -163,6 +163,15 @@ jobs:
       - name: Hashed assets immutable, shell no-cache (W7-13)
         run: npm run check:static-cache
 
+      - name: Public entry pages prerendered, client-shell fallback (H-03)
+        run: npm run check:prerender
+
+      - name: Lighthouse CI mobile — LCP < 2.5 s, CLS < 0.1, a11y/best practices >= 0.95 (H-03, NFR-02)
+        run: npm run lighthouse
+
+      - name: Lighthouse CI desktop (H-03, NFR-02)
+        run: npm run lighthouse:desktop
+
       - name: Upload frontend build
         if: always()
         uses: actions/upload-artifact@v4

@@ -2,6 +2,7 @@ import { ApplicationConfig, importProvidersFrom, provideBrowserGlobalErrorListen
 import { provideRouter, withPreloading } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { routes } from './app.routes';
 import { tokenInterceptor } from '@core/auth/token.interceptor';
@@ -24,6 +25,8 @@ import {
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // H-03: the public entry pages are prerendered; hydration adopts their DOM instead of re-creating it.
+    provideClientHydration(withEventReplay()),
     // The app's components update state inside subscriptions, timers and websocket callbacks
     // without notifying Angular; they were written for zone-based change detection (post-W6 audit).
     provideZoneChangeDetection({ eventCoalescing: true }),

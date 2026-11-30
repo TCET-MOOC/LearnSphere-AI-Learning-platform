@@ -418,16 +418,17 @@ public class CourseServiceImpl implements CourseService {
     public List<LectureResponseDto> getLectures(Long courseId) {
         // ensure course exists
         getCourseEntity(courseId);
-        return lectureRepository.findByCourse_IdOrderByNumberAsc(courseId).stream()
-                .map(lecture -> {
-                    Long contentId = null;
-                    if (courseContentRepository != null) {
-                        contentId = courseContentRepository.findByLegacyLectureId(lecture.getId())
-                                .map(com.MOOC.OnlineLearningPlatfrom.Entity.CourseContent::getContentId)
-                                .orElse(null);
-                    }
-                    return LectureResponseDto.from(lecture, contentId);
-                })
+        List<com.MOOC.OnlineLearningPlatfrom.Entity.Lecture> lectures = lectureRepository.findByCourse_IdOrderByNumberAsc(courseId);
+        // H-03: one statement for every lecture's canonical content id (was one per lecture).
+        Map<Long, Long> contentIdByLecture = new java.util.HashMap<>();
+        if (courseContentRepository != null && !lectures.isEmpty()) {
+            for (com.MOOC.OnlineLearningPlatfrom.Entity.CourseContent c : courseContentRepository.findByLegacyLectureIdIn(
+                    lectures.stream().map(com.MOOC.OnlineLearningPlatfrom.Entity.Lecture::getId).toList())) {
+                contentIdByLecture.put(c.getLegacyLectureId(), c.getContentId());
+            }
+        }
+        return lectures.stream()
+                .map(lecture -> LectureResponseDto.from(lecture, contentIdByLecture.get(lecture.getId())))
                 .toList();
     }
 

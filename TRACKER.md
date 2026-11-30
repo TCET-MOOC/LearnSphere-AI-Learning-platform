@@ -5,8 +5,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-11-30 (H-02) |
-| Current phase | **Hardening.** Phase 0 and Waves 1–8 are complete and tagged (`wave-0-done`…`wave-8-done`); the v1.0.0 release candidate is described in `Docs/release-notes.md`. H-01 and H-02 done. |
+| Last updated | 2026-11-30 (H-03) |
+| Current phase | **Hardening.** Phase 0 and Waves 1–8 are complete and tagged (`wave-0-done`…`wave-8-done`); the v1.0.0 release candidate is described in `Docs/release-notes.md`. H-01…H-03 done. |
 | Next milestone | **Hardening** H-01…H-11 (release approval at the Hardening exit). |
 | Plan | [`Docs/PLAN.md`](Docs/PLAN.md) · **Backlog: [`Docs/plan/waves.md`](Docs/plan/waves.md)** · API: [`Docs/plan/api-catalogue.md`](Docs/plan/api-catalogue.md) · Data: [`Docs/plan/schema-usage.md`](Docs/plan/schema-usage.md) |
 | Audit | [`audit.md`](audit.md) (2026-10-24) — 5 P0 findings and the P1/P2 remediation overlay `AUD-01…AUD-16` |
@@ -230,7 +230,7 @@ Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-8--intelligen
 ### Hardening
 - [x] H-01 Full regression + seed reset (clean clone green; demo seed now canonical and reproducible)
 - [x] H-02 Security review/pen test (no critical/high open; fixes retested)
-- [ ] H-03 Performance + bundle budgets
+- [x] H-03 Performance + bundle budgets (k6 incl. media/live descriptors, query budgets, Lighthouse CI; public pages prerendered)
 - [ ] H-04 Accessibility AA audit
 - [ ] H-05 Migration rehearsal + restore
 - [ ] H-06 Backup/restore + incident runbook
@@ -309,8 +309,8 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 ## 3. Next up (in order)
 
-1. **H-03** Performance + bundle budgets (measure the media descriptor on the now-canonical demo seed).
-2. **Hardening** H-04…H-11 in backlog order.
+1. **H-04** Accessibility AA audit.
+2. **Hardening** H-05…H-11 in backlog order.
 
 ### Open follow-ups (no story yet)
 
@@ -324,12 +324,12 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 | Suite | Result | Recorded |
 |---|---|---|
-| Backend `./mvnw -B test` | 685/685 | 2026-11-30 (H-02) |
+| Backend `./mvnw -B test` | 686/686 | 2026-11-30 (H-03) |
 | Payments `./mvnw -B test` | 40/40 | 2026-11-30 (H-02) |
-| Frontend `npm test` | 59 files / 355 tests | 2026-11-30 (H-02) |
-| Playwright chromium | 670/670 | 2026-11-30 (H-02) |
-| Playwright visual | 337/337 | 2026-11-30 (H-02) |
-| `ng build` initial bundle | 791.43 kB | 2026-11-30 (W8-09, Angular 21.2.26) |
+| Frontend `npm test` | 59 files / 355 tests | 2026-11-30 (H-03) |
+| Playwright chromium | 670/670 | 2026-11-30 (H-03, prerendered build) |
+| Playwright visual | 337/337 | 2026-11-30 (H-03, prerendered build) |
+| `ng build` initial bundle | 822.84 kB (204 kB gzip; +hydration) | 2026-11-30 (H-03) |
 
 ### Rules of order
 
@@ -387,6 +387,8 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 | 2026-11-30 | Wave 8 backlog ends at W8-16 + W8-09 | Added and ran W8-17 (retire production fakes; enforce internal-key and JWT secrets) before W8-15 | Four security defects found during the docs reconciliation: YouTube publish simulators live for any teacher, outbox processing open to any user, a repo-public fallback JWT secret in payments, and an entitlement query trusting any `X-Internal-Key`. Fix-now chosen by the user 2026-11-30. |
 | 2026-11-30 | W8-16: AI summary and quiz "read the stored transcript by `contentId` … instead of client-sent text" | The summary is `contentId`-only (client text → 400). Quiz generation accepts `contentId` **or** the teacher's pasted notes (not both); the lecture quiz modal defaults to the stored transcript | The teacher Upload page's free-text notes box is not tied to a lesson; removing pasted text would have removed it or needed a lesson picker (layout change). Quiz generation is teacher/admin-only, so pasted text exposes nothing. Decided with the user 2026-11-30. Closes the W8-02 row's "binding to the stored transcript" follow-up. |
 | 2026-11-30 | Stack: Spring Boot 3.3.5 (`AGENTS.md` §1, `CLAUDE.md`, PLAN §5) | Both services on Spring Boot 3.5.16 with patched managed versions (W8-18, PLAN A-30); new story W8-18 run before W8-09 closed | The W8-09 dependency scan found ~100 advisory groups per service on 3.3.5, several CVSS 9.1–9.8 (Tomcat, Spring MVC, Spring Security). 2 remain per service (Spring Framework 6.2.19, no open-source fix; features unused). Decided with the user 2026-11-30. `AGENTS.md` is frozen and unchanged. |
+| 2026-11-30 | Angular SPA rendered in the browser only (`PLAN` §5, NFR-02 LCP < 2.5 s) | `/`, `/login`, `/register` prerendered at build time (`@angular/ssr`, `outputMode: "static"`, client hydration); every other route stays client-rendered from `index.csr.html` (nginx fallback); no runtime Node server | H-03 measured mobile LCP 7.2–7.3 s (simulated slow 4G, 4× CPU) on the client-rendered pages; prerendering brought it to 0.9–1.2 s. Decided with the user 2026-11-30. Parameterised string redirects became function redirects (the SSR engine sends string targets literally). `HttpClient` stays on XHR (`withFetch` would lose upload progress). |
+| 2026-11-30 | INP < 200 ms (NFR-02) gated by Lighthouse CI | Lighthouse asserts LCP < 2.5 s, CLS < 0.1, accessibility and best practices ≥ 0.95 (mobile and desktop); TBT (lab proxy for INP) only warns above 200 ms | INP needs real interactions (field data); a lab run cannot measure it. Mobile TBT under 4× CPU throttling is 310–660 ms (desktop 20–50 ms); recorded as the baseline for a later main-thread story. |
 | 2026-11-30 | W8-09 security scan with OWASP dependency-check (agreed with the user) | Java dependencies scanned with OSV-Scanner over CycloneDX SBOMs of the resolved trees; frontend with `npm audit` | OWASP dependency-check 12.1.0 could not finish without an NVD API key: the NVD API returned HTTP 524 at 94 % of the 433,914-record download (39 min), and that version also failed on over-long reference URLs. Re-run it in CI once an `NVD_API_KEY` secret exists (H-02). |
 | 2026-11-30 | OpenAPI: backend document generated in CI only (`openapi-document` artifact); no payments document | Added the published API reference (outside the backlog, requested by the user): backend operations grouped into 13 functional tags with summaries and security matching `SecurityConfig` (bearer default, 28 public, `X-Internal-Key` on `/internal/**`); springdoc in the payments service (off in `prod`, test-profile fakes excluded); snapshots + Redoc viewer in `Docs/api/`; CI uploads `openapi-document-payments`. Guards: `OpenApiDocumentQualityTests`, `PaymentsOpenApiDocumentTests` | The generated document listed every endpoint under Java class names with no summaries and showed public endpoints as needing a token; the payments service had no contract at all. |
 
@@ -420,7 +422,7 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 - **Spring Framework 6.2 advisories remain (W8-18).** GHSA-j9f9-w8pj-32f8 (SSE rendering) and GHSA-pc63-qcmh-9cmg (`XsltView`) affect spring-webmvc 6.2.19, the last open-source 6.2; fixed only in 7.0.9+ (Spring Boot 4). Neither service uses `SseEmitter`/`ResponseBodyEmitter`/`XsltView` (grep 2026-11-30). A Boot 4 migration is a separate story; until then any new SSE/XSLT use must be refused in review.
 - **YouTube publishing notes (H-02).** Needs `YOUTUBE_CLIENT_ID`/`YOUTUBE_CLIENT_SECRET`/`YOUTUBE_REDIRECT_URI` (else 503). Used OAuth states are remembered in memory (single instance, 10-min expiry): a restart within 10 minutes forgets them, and a second instance would need a shared store. Stored Google tokens are AES-GCM encrypted with a key derived from `JWT_SECRET`: rotating that secret means teachers reconnect their channel. Not yet exercised against real Google (needs credentials); the HTTP contract is covered by `HttpGoogleYouTubeClientTests`. Low (hygiene): `FileController` writes the raw original filename into `Content-Disposition`; use `ContentDisposition` encoding.
 - **CI gate is not enforced remotely yet.** `.github/workflows/ci.yml` runs backend, payments, frontend, Playwright smoke and visual checks and exposes a `CI gate`; the `Visual baseline` job should go green with the 2026-11-02 re-capture; it ran green on GitHub for the first time on 2026-10-26 (`40344867992`). A repository admin must still require that check in branch protection. Business-rule coverage is still thin (W1 onward).
-- **Performance and cache gates are partial.** Public catalogue/course-detail reads are cached ≤ 60 s with `ETag`/304 and after-commit invalidation (W2-11); hot paths (resume/player/dashboard) use DTO projections with query-count assertions and sensitive reads send `private, no-store` (W3-13); the public rating cache invalidates on feedback writes (W5-09). Bundle budgets are met and gated (W7-13: initial 209 kB gzip ≤ 500 kB, largest lazy chunk 133 kB ≤ 250 kB) and hashed assets are served `immutable` (`check:static-cache`). Still missing: a load test, Lighthouse/web-vitals measurement and the end-to-end cache/visual gate (H-10). The visual baseline (`W1-12`) guards pixels only; it is not a performance measurement.
+- **Performance and cache gates are partial.** Public catalogue/course-detail reads are cached ≤ 60 s with `ETag`/304 and after-commit invalidation (W2-11); hot paths (resume/player/dashboard) use DTO projections with query-count assertions and sensitive reads send `private, no-store` (W3-13); the public rating cache invalidates on feedback writes (W5-09). Bundle budgets are met and gated (W7-13: initial 209 kB gzip ≤ 500 kB, largest lazy chunk 133 kB ≤ 250 kB) and hashed assets are served `immutable` (`check:static-cache`). H-03 added the load test (k6, every hot path incl. media and live descriptors), Lighthouse CI (mobile + desktop) and query-count budgets for the student hot paths. Still missing: the end-to-end cache/visual gate (H-10). The visual baseline (`W1-12`) guards pixels only; it is not a performance measurement.
 - **Session hardened (W1-04…W1-06).** 15-minute in-memory access token, rotating `HttpOnly` refresh cookie with replay revocation, server-side logout. Superseded the old `ls_token`/24 h JWT note.
 - **Money is hardened (W6-01…W6-14).** One Razorpay rail; the payments service requires a JWT; `/orders/verify` fails closed; `/orders/simulate-success` is gone from production; `/internal/enroll` uses the server price and is idempotent per gateway payment id. W6-12's suite locks these in, including the concurrent payout lock; receipts (W6-13) and payment history (W6-14) are truthful. The Wave 6 gate passed on 2026-11-02; live Razorpay keys may be connected (secrets via environment only).
 - **Answer leakage closed (W4-01, W4-02, W4-04).** Student DTOs hide `correctAnswer`, the legacy `/api/tests` surface is retired, and answers upsert per `(attempt, question)`; W4-10 locks this in.

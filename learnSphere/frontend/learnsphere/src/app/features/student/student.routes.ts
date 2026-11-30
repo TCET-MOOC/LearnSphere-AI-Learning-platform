@@ -18,7 +18,8 @@ export const STUDENT_ROUTES: Routes = [
   { path: 'courses/:courseId/player', loadComponent: () => import('./courses/lecture/player-resolver.component').then((m) => m.PlayerResolverComponent), canActivate: [authGuard, roleGuard], data: { roles: STUDENT } },
   { path: 'courses/:courseId/lectures/:lectureId', loadComponent: () => import('./courses/lecture/lecture.component').then((m) => m.LectureComponent), canActivate: [authGuard, roleGuard], data: { roles: STUDENT } },
   // Legacy lecture link: open that lecture, not the course's resume point (W7-06).
-  { path: 'courses/:courseId/lecture/:lectureId', redirectTo: '/student/courses/:courseId/lectures/:lectureId' },
+  // H-03: function form (see app.routes.ts verify/certificate).
+  { path: 'courses/:courseId/lecture/:lectureId', redirectTo: ({ params }) => `/student/courses/${params['courseId']}/lectures/${params['lectureId']}` },
   { path: 'lectures', redirectTo: '/student/explore', pathMatch: 'full' },
   { path: 'notes', loadComponent: () => import('./notes/notes.component').then((m) => m.NotesComponent), canActivate: [authGuard, roleGuard], data: { roles: STUDENT } },
   { path: 'bookmarks', loadComponent: () => import('./bookmarks/bookmarks.component').then((m) => m.BookmarksComponent), canActivate: [authGuard, roleGuard], data: { roles: STUDENT } },

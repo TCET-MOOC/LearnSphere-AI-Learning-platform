@@ -13,6 +13,10 @@ public interface TestRepository extends JpaRepository<Test, Long> {
     /** Tests on the courses one teacher owns (W7-16 teacher assessments screen). */
     List<Test> findByCourse_Teacher_UserIdOrderByTestIdAsc(Long teacherId);
     List<Test> findByLecture_Id(Long lectureId);
+
+    /** H-03: the in-player quiz list with its course in one statement. */
+    @org.springframework.data.jpa.repository.Query("select t from Test t left join fetch t.course where t.lecture.id = :lectureId")
+    List<Test> findWithCourseByLectureId(@org.springframework.data.repository.query.Param("lectureId") Long lectureId);
     List<Test> findByCourse_IdAndIsRemedial(Long courseId, Boolean isRemedial);
 
     List<Test> findByContent_ContentId(Long contentId);

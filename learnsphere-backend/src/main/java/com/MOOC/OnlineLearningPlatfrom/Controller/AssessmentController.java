@@ -74,15 +74,26 @@ public class AssessmentController {
         }
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
-                .body(tests.stream().map(TestSummaryDto::from).toList());
+                .body(summaries(tests));
+    }
+
+    /** H-03: question counts in one grouped statement instead of loading each test's questions. */
+    private List<TestSummaryDto> summaries(List<Test> tests) {
+        java.util.Map<Long, Integer> counts = new java.util.HashMap<>();
+        if (!tests.isEmpty()) {
+            for (Object[] row : questionRepository.countByTestIds(tests.stream().map(Test::getTestId).toList())) {
+                counts.put((Long) row[0], ((Number) row[1]).intValue());
+            }
+        }
+        return tests.stream().map(t -> TestSummaryDto.from(t, counts.getOrDefault(t.getTestId(), 0))).toList();
     }
 
     @GetMapping("/lecture/{lectureId}")
     public ResponseEntity<List<TestSummaryDto>> getAssessmentsByLecture(@PathVariable Long lectureId) {
-        List<Test> tests = testRepository.findByLecture_Id(lectureId);
+        List<Test> tests = testRepository.findWithCourseByLectureId(lectureId);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
-                .body(tests.stream().map(TestSummaryDto::from).toList());
+                .body(summaries(tests));
     }
 
     @GetMapping("/{id}")

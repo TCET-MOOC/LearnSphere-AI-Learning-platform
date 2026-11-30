@@ -1,4 +1,5 @@
-import { InjectionToken } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { InjectionToken, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -33,5 +34,6 @@ export function apiOrigin(api: string): string {
 
 export const APP_ENDPOINTS = new InjectionToken<AppEndpoints>('APP_ENDPOINTS', {
   providedIn: 'root',
-  factory: () => resolveEndpoints(environment.endpoints),
+  // H-03: the page location comes from DOCUMENT, so this also resolves while prerendering (no `window`).
+  factory: () => resolveEndpoints(environment.endpoints, inject(DOCUMENT).location ?? { protocol: 'https:', host: '' }),
 });

@@ -57,7 +57,7 @@ public class LiveSessionServiceImpl implements LiveSessionService {
             return List.of();
         }
         if (ownershipService.isAdmin(principal)) {
-            return liveSessionRepository.findAll().stream()
+            return liveSessionRepository.findAllWithCourse().stream()
                     .sorted((a, b) -> {
                         if (a.getScheduledAt() == null) return 1;
                         if (b.getScheduledAt() == null) return -1;
@@ -68,11 +68,7 @@ public class LiveSessionServiceImpl implements LiveSessionService {
         }
 
         Long userId = principal.getUser().getUserId();
-        List<com.MOOC.OnlineLearningPlatfrom.Entity.Enrollment> enrollments = enrollmentRepository.findByUserId(userId);
-        List<Long> enrolledCourseIds = new ArrayList<>(enrollments.stream()
-                .map(e -> e.getCourse() != null ? e.getCourse().getId() : null)
-                .filter(Objects::nonNull)
-                .toList());
+        List<Long> enrolledCourseIds = new ArrayList<>(enrollmentRepository.findCourseIdsByUserId(userId));
 
         List<Course> taughtCourses = courseRepository.findByTeacher_UserId(userId);
         if (taughtCourses != null) {
@@ -87,8 +83,7 @@ public class LiveSessionServiceImpl implements LiveSessionService {
             return List.of();
         }
 
-        return liveSessionRepository.findAll().stream()
-                .filter(s -> s.getCourse() != null && enrolledCourseIds.contains(s.getCourse().getId()))
+        return liveSessionRepository.findWithCourseByCourseIdIn(enrolledCourseIds).stream()
                 .sorted((a, b) -> {
                     if (a.getScheduledAt() == null) return 1;
                     if (b.getScheduledAt() == null) return -1;

@@ -1,13 +1,17 @@
-// W8-09 release readiness — p95 check of the NFR-02 hot paths on demo seed data (PLAN §4 NFR-02, §10.1).
+// W8-09 release readiness, H-03 performance — p95 check of the NFR-02 hot paths on demo seed data
+// (PLAN §4 NFR-02, §10.1).
 //
-// Budgets: catalogue, course detail, resume/player, media descriptor, in-player quiz and dashboard
-// reads p95 < 1 s. Each path is tagged `name:<path>` and has its own threshold, so one slow path
+// Budgets: catalogue, course detail, resume/player, media descriptor, in-player quiz, dashboard and
+// the live playback descriptor (our API only; the video provider is excluded) p95 < 1 s. Each path is tagged `name:<path>` and has its own threshold, so one slow path
 // fails the run (k6 exits non-zero).
 //
 // Run against a demo-profile stack (never production — it signs in as the seeded student):
 //   docker run --rm -i --network host -e BASE_URL=http://localhost:8080 \
 //     -e STUDENT_EMAIL=student@learnsphere.com -e STUDENT_PASSWORD="$SEED_PASSWORD" \
 //     grafana/k6:0.54.0 run - < ops/k6/release-p95.js
+// The live descriptor needs a LIVE session: setup() signs in as the demo teacher (TEACHER_EMAIL,
+// TEACHER_PASSWORD, default = STUDENT_PASSWORD) and creates, sources and starts one on the
+// student's first course. It writes data, so run it on a disposable demo stack only.
 // Optional: VUS (default 10), DURATION (default 60s).
 import http from 'k6/http';
 import { check, fail } from 'k6';
@@ -15,7 +19,7 @@ import { check, fail } from 'k6';
 const BASE = (__ENV.BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
 const BUDGET_MS = 1000;
 const PATHS = ['catalogue', 'course_detail', 'course_outline', 'trending', 'dashboard_courses', 'dashboard_certificates',
-  'dashboard_live', 'resume', 'player_lectures', 'media_descriptor', 'player_quiz'];
+  'dashboard_live', 'resume', 'player_lectures', 'media_descriptor', 'player_quiz', 'live_descriptor'];
 
 export const options = {
   scenarios: {
@@ -59,8 +63,25 @@ export function setup() {
   const live = items.find((c) => c.status === 'LIVE') || items[0];
   if (!live) fail('setup: the public catalogue is empty');
 
+  // H-03: a LIVE session with a YouTube source on the student's course, so the live descriptor is measured.
+  const teacherLogin = http.post(`${BASE}/api/auth/login`, JSON.stringify({
+    email: __ENV.TEACHER_EMAIL || 'teacher@learnsphere.com', password: __ENV.TEACHER_PASSWORD || password }),
+  { headers: { 'Content-Type': 'application/json' } });
+  let liveSessionId = null;
+  if (teacherLogin.status === 200) {
+    const tAuth = { headers: { Authorization: `Bearer ${teacherLogin.json('token')}`, 'Content-Type': 'application/json' } };
+    const created = http.post(`${BASE}/api/teacher/live-sessions`, JSON.stringify({ courseId, title: 'k6 live descriptor',
+      scheduledAt: new Date(Date.now() + 60000).toISOString().slice(0, 19) }), tAuth);
+    const id = created.status === 200 ? created.json('id') : null;
+    const sourced = id && http.put(`${BASE}/api/teacher/live-sessions/${id}/source`,
+      JSON.stringify({ sourceType: 'YOUTUBE_LIVE', providerVideoId: 'dQw4w9WgXcQ' }), tAuth);
+    const started = sourced && sourced.status === 200 && http.put(`${BASE}/api/teacher/live-sessions/${id}/start`, null, tAuth);
+    if (started && started.status === 200) liveSessionId = id;
+  }
+  if (!liveSessionId) console.warn('NOT MEASURED live_descriptor: could not create and start a live session as the teacher');
+
   return { token, courseId, lectureId: (withContent || lectures[0]).id, contentId: withContent ? withContent.contentId : null,
-    publicCourseId: live.id };
+    publicCourseId: live.id, liveSessionId };
 }
 
 export default function (data) {
@@ -78,6 +99,7 @@ export default function (data) {
     ['player_lectures', `${BASE}/api/courses/${data.courseId}/lectures`, auth('player_lectures')],
     ...(data.contentId ? [['media_descriptor', `${BASE}/api/contents/${data.contentId}/playback`, auth('media_descriptor')]] : []),
     ['player_quiz', `${BASE}/api/assessments/lecture/${data.lectureId}`, auth('player_quiz')],
+    ...(data.liveSessionId ? [['live_descriptor', `${BASE}/api/student/live-sessions/${data.liveSessionId}`, auth('live_descriptor')]] : []),
   ];
   const responses = http.batch(reqs.map(([, url, params]) => ['GET', url, null, params]));
   responses.forEach((res, i) => check(res, { [`${reqs[i][0]} 200`]: (r) => r.status === 200 }));

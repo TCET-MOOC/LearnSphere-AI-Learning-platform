@@ -18,7 +18,8 @@ export const routes: Routes = [
   { path: 'verify-certificate', loadComponent: () => import('./features/public/verify-certificate/verify-certificate.component').then((m) => m.VerifyCertificateComponent) },
   { path: 'verify-certificate/:code', loadComponent: () => import('./features/public/verify-certificate/verify-certificate.component').then((m) => m.VerifyCertificateComponent) },
   // Older alias of the certificate link; one canonical screen route (W7-06).
-  { path: 'verify/certificate/:code', redirectTo: '/verify-certificate/:code' },
+  // H-03: function form, so the prerender/dev SSR engine substitutes the parameter (a string target is sent literally).
+  { path: 'verify/certificate/:code', redirectTo: ({ params }) => `/verify-certificate/${params['code']}` },
   { path: 'payment/checkout/:courseId', loadComponent: () => import('./features/payment/checkout.component').then((m) => m.CheckoutComponent), canActivate: [authGuard] },
   { path: 'payment/success', loadComponent: () => import('./features/payment/payment-success.component').then((m) => m.PaymentSuccessComponent), canActivate: [authGuard] },
   // W8-14 (spec §11.1; A-29): public course page for signed-out visitors (SCR-12 public state).

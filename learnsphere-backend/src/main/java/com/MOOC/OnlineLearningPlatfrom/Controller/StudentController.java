@@ -77,7 +77,7 @@ public class StudentController {
     @GetMapping("/courses")
     public ResponseEntity<List<CourseResponseDto>> getEnrolledCourses(@AuthenticationPrincipal CustomUserDetails principal) {
         Long userId = requireUserId(principal);
-        List<Enrollment> enrollments = enrollmentRepository.findByUserId(userId);
+        List<Enrollment> enrollments = enrollmentRepository.findWithCourseDetailsByUserId(userId);
         List<Long> courseIds = enrollments.stream()
                 .map(e -> e.getCourse() != null ? e.getCourse().getId() : null)
                 .filter(java.util.Objects::nonNull)

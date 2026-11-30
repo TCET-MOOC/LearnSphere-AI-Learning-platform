@@ -96,13 +96,25 @@ async function resolveComponent(route: Route): Promise<string> {
   return className((loaded.default ?? loaded) as { name: string });
 }
 
+/**
+ * A string redirect as written; a function redirect (H-03: needed so the SSR engine substitutes
+ * parameters) is called with every path parameter set to its own `:name`, which yields the same
+ * pattern a string redirect would have, so the expected table is unchanged.
+ */
+function redirectTarget(route: Routes[number]): string {
+  if (typeof route.redirectTo !== 'function') return String(route.redirectTo);
+  const params = Object.fromEntries((route.path ?? '').split('/').filter((s) => s.startsWith(':')).map((s) => [s.slice(1), s]));
+  return String((route.redirectTo as (r: { params: Record<string, string> }) => unknown)({ params }));
+}
+
 async function flatten(list: Routes, prefix = '', inherited: string[] = []): Promise<Row[]> {
   const rows: Row[] = [];
   for (const route of list) {
     const path = join(prefix, route.path);
     const guards = [...inherited, ...fnNames(route.canActivate)];
     if (route.redirectTo !== undefined) {
-      rows.push([path, `->${prefix && !String(route.redirectTo).startsWith('/') ? join(prefix, String(route.redirectTo)) : String(route.redirectTo).replace(/^\//, '')}`]);
+      const target = redirectTarget(route);
+      rows.push([path, `->${prefix && !target.startsWith('/') ? join(prefix, target) : target.replace(/^\//, '')}`]);
       continue;
     }
     if (route.loadChildren || route.children) {

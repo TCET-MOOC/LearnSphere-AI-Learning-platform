@@ -29,7 +29,12 @@ production-scale migration rehearsal and the audit checklist — runs next (`PLA
 58 files / 352 tests, Playwright 670/670 and visual baselines 337/337 (see `TRACKER.md` "Latest
 full-suite totals").
 
-**Performance** (`ops/k6/release-p95.js`, 10 virtual users for 60 s on the demo seed, Spring Boot
+**Performance after Hardening H-03:** every hot path including the media and live playback
+descriptors p95 ≤ 257 ms (k6, 29,492 requests, 0 failed); student hot paths cost a constant number
+of SQL statements (no N+1); the public entry pages are prerendered, so mobile LCP is 0.9–1.2 s
+(was 7.2 s) and desktop 0.2–0.3 s, gated by Lighthouse CI.
+
+**Performance at W8-09** (`ops/k6/release-p95.js`, 10 virtual users for 60 s on the demo seed, Spring Boot
 3.5.16): every measured hot path met p95 < 1 s (`PLAN.md` NFR-02) with 0 failed requests out of
 21,584. Highest p95: lesson list 319 ms; resume 300 ms; dashboard reads ≤ 310 ms; catalogue,
 course page, outline and trending ≈ 100 ms. **Not measured:** the media playback descriptor — the
