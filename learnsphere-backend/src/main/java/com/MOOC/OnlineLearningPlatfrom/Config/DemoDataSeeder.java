@@ -3,18 +3,22 @@ package com.MOOC.OnlineLearningPlatfrom.Config;
 import com.MOOC.OnlineLearningPlatfrom.Entity.AffiliationRequest;
 import com.MOOC.OnlineLearningPlatfrom.Entity.College;
 import com.MOOC.OnlineLearningPlatfrom.Entity.Course;
+import com.MOOC.OnlineLearningPlatfrom.Entity.CourseContent;
 import com.MOOC.OnlineLearningPlatfrom.Entity.Department;
 import com.MOOC.OnlineLearningPlatfrom.Entity.Enrollment;
 import com.MOOC.OnlineLearningPlatfrom.Entity.Lecture;
+import com.MOOC.OnlineLearningPlatfrom.Entity.Module;
 import com.MOOC.OnlineLearningPlatfrom.Entity.Role;
 import com.MOOC.OnlineLearningPlatfrom.Entity.UserAccount;
 import com.MOOC.OnlineLearningPlatfrom.Entity.UserRole;
 import com.MOOC.OnlineLearningPlatfrom.Repository.AffiliationRequestRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.CollegeRepository;
+import com.MOOC.OnlineLearningPlatfrom.Repository.CourseContentRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.CourseRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.DepartmentRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.EnrollmentRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.LectureRepository;
+import com.MOOC.OnlineLearningPlatfrom.Repository.ModuleRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.RoleRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.UserAccountRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.UserRoleRepository;
@@ -27,6 +31,8 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Seeds the documented demo personas and their starter courses.
@@ -57,6 +63,12 @@ public class DemoDataSeeder implements CommandLineRunner {
     public static final String CS201_TITLE = "CS201: Data Structures & Algorithms Mastery";
     public static final String AI301_TITLE = "AI301: Machine Learning & Deep Neural Networks";
 
+    /** Same module title V5 gives migrated lectures. */
+    public static final String LECTURE_MODULE_TITLE = "Lectures";
+
+    /** Same video-id extraction V8 applies to YouTube URLs. */
+    private static final Pattern YOUTUBE_ID = Pattern.compile("(?:v=|/embed/|youtu\\.be/|/v/|/e/)([A-Za-z0-9_-]{11})");
+
     private final RoleRepository roleRepository;
     private final UserAccountRepository userAccountRepository;
     private final UserRoleRepository userRoleRepository;
@@ -64,6 +76,8 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final DepartmentRepository departmentRepository;
     private final CourseRepository courseRepository;
     private final LectureRepository lectureRepository;
+    private final ModuleRepository moduleRepository;
+    private final CourseContentRepository courseContentRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final AffiliationRequestRepository affiliationRequestRepository;
     private final PasswordEncoder passwordEncoder;
@@ -76,6 +90,8 @@ public class DemoDataSeeder implements CommandLineRunner {
                           DepartmentRepository departmentRepository,
                           CourseRepository courseRepository,
                           LectureRepository lectureRepository,
+                          ModuleRepository moduleRepository,
+                          CourseContentRepository courseContentRepository,
                           EnrollmentRepository enrollmentRepository,
                           AffiliationRequestRepository affiliationRequestRepository,
                           PasswordEncoder passwordEncoder,
@@ -87,6 +103,8 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.departmentRepository = departmentRepository;
         this.courseRepository = courseRepository;
         this.lectureRepository = lectureRepository;
+        this.moduleRepository = moduleRepository;
+        this.courseContentRepository = courseContentRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.affiliationRequestRepository = affiliationRequestRepository;
         this.passwordEncoder = passwordEncoder;
@@ -248,7 +266,51 @@ public class DemoDataSeeder implements CommandLineRunner {
                 lectureRepository.save(lecture);
             }
         }
+        seedCanonicalContent(course);
         return course;
+    }
+
+    /**
+     * H-01: give every seeded lecture its canonical {@link CourseContent} (A-05), exactly as V5/V8 do
+     * for lectures that existed at migration time. The seeder runs after Flyway, so without this the
+     * demo courses had lectures but no modules or content. Idempotent per {@code legacy_lecture_id}.
+     */
+    private void seedCanonicalContent(Course course) {
+        Module module = moduleRepository.findByCourse_IdOrderByPositionAsc(course.getId()).stream()
+                .findFirst()
+                .orElseGet(() -> {
+                    Module newModule = new Module();
+                    newModule.setCourse(course);
+                    newModule.setTitle(LECTURE_MODULE_TITLE);
+                    newModule.setPosition(1);
+                    newModule.setCreatedAt(SEEDED_AT);
+                    return moduleRepository.save(newModule);
+                });
+
+        for (Lecture lecture : lectureRepository.findByCourse_IdOrderByNumberAsc(course.getId())) {
+            if (courseContentRepository.findByLegacyLectureId(lecture.getId()).isPresent()) {
+                continue;
+            }
+            CourseContent content = new CourseContent();
+            content.setModule(module);
+            content.setContentType("VIDEO");
+            content.setTitle(lecture.getTitle());
+            content.setFilePath(lecture.getVideoUrl());
+            content.setDurationSeconds(lecture.getDuration() == null ? 0 : lecture.getDuration());
+            content.setPosition(lecture.getNumber() == null ? 1 : lecture.getNumber());
+            content.setUploadedAt(SEEDED_AT);
+            content.setLegacyLectureId(lecture.getId());
+            content.setMediaStatus("READY");
+            Matcher youtube = YOUTUBE_ID.matcher(lecture.getVideoUrl() == null ? "" : lecture.getVideoUrl());
+            if (youtube.find()) {
+                content.setSourceType("YOUTUBE");
+                content.setProviderVideoId(youtube.group(1));
+            } else {
+                content.setSourceType("EXTERNAL");
+                content.setExternalUrl(lecture.getVideoUrl());
+            }
+            courseContentRepository.save(content);
+        }
     }
 
     private void seedEnrollment(UserAccount student, Course course) {

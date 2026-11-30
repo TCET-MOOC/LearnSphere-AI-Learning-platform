@@ -33,7 +33,7 @@ full-suite totals").
 3.5.16): every measured hot path met p95 < 1 s (`PLAN.md` NFR-02) with 0 failed requests out of
 21,584. Highest p95: lesson list 319 ms; resume 300 ms; dashboard reads ≤ 310 ms; catalogue,
 course page, outline and trending ≈ 100 ms. **Not measured:** the media playback descriptor — the
-demo seed has no `course_content` rows, only legacy lectures (see Known issues).
+demo seed had no `course_content` rows at the time; H-01 fixed the seed and H-03 measures it.
 
 **Security scan** (dependencies):
 - Frontend production dependencies: **0 advisories** after moving Angular to 21.2.26 and
@@ -71,9 +71,6 @@ this proves the procedure, not production-scale timing (H-05).
 
 ## Known issues
 
-- **Demo seed has no `course_content`.** The demo profile creates legacy lectures only, so on a
-  fresh demo the player, media descriptor, transcripts and preview have no real lesson content to
-  show. Production data created through the course editor is canonical. Owner: H-01.
 - **Spring Framework 6.2 advisories** (above) remain until a Spring Boot 4 migration.
 - **YouTube channel connection is simulated:** the OAuth callback stores a placeholder token.
   Owner: H-02.

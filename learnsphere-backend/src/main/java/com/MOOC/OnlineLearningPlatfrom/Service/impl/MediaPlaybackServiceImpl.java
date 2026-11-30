@@ -48,6 +48,8 @@ public class MediaPlaybackServiceImpl implements MediaPlaybackService {
     }
 
     @Override
+    // H-01: reads the lazy module -> course chain; must not rely on open-in-view.
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public PlaybackDescriptorDto getPlaybackDescriptor(Long contentId, CustomUserDetails principal) {
         CourseContent content = courseContentRepository.findById(contentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Content not found: " + contentId));

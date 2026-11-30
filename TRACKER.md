@@ -5,8 +5,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-11-30 (Wave 8 gate) |
-| Current phase | **Hardening next.** Phase 0 and Waves 1–8 are complete and tagged (`wave-0-done`…`wave-8-done`); the v1.0.0 release candidate is described in `Docs/release-notes.md`. |
+| Last updated | 2026-11-30 (H-01) |
+| Current phase | **Hardening.** Phase 0 and Waves 1–8 are complete and tagged (`wave-0-done`…`wave-8-done`); the v1.0.0 release candidate is described in `Docs/release-notes.md`. H-01 done. |
 | Next milestone | **Hardening** H-01…H-11 (release approval at the Hardening exit). |
 | Plan | [`Docs/PLAN.md`](Docs/PLAN.md) · **Backlog: [`Docs/plan/waves.md`](Docs/plan/waves.md)** · API: [`Docs/plan/api-catalogue.md`](Docs/plan/api-catalogue.md) · Data: [`Docs/plan/schema-usage.md`](Docs/plan/schema-usage.md) |
 | Audit | [`audit.md`](audit.md) (2026-10-24) — 5 P0 findings and the P1/P2 remediation overlay `AUD-01…AUD-16` |
@@ -228,7 +228,7 @@ Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-7--client-exp
 Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-8--intelligence-discovery-and-release).
 
 ### Hardening
-- [ ] H-01 Full regression + seed reset
+- [x] H-01 Full regression + seed reset (clean clone green; demo seed now canonical and reproducible)
 - [ ] H-02 Security review/pen test
 - [ ] H-03 Performance + bundle budgets
 - [ ] H-04 Accessibility AA audit
@@ -309,7 +309,8 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 ## 3. Next up (in order)
 
-1. **Hardening** H-01…H-11 in backlog order.
+1. **H-02** Security review/pen test (open H-02 items in §3 and §6).
+2. **Hardening** H-03…H-11 in backlog order.
 
 ### Open follow-ups (no story yet)
 
@@ -324,11 +325,11 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 | Suite | Result | Recorded |
 |---|---|---|
-| Backend `./mvnw -B test` | 659/659 | 2026-11-30 (W8-18, Spring Boot 3.5.16) |
-| Payments `./mvnw -B test` | 34/34 | 2026-11-30 (W8-18, Spring Boot 3.5.16) |
-| Frontend `npm test` | 58 files / 352 tests | 2026-11-30 (W8-09, Angular 21.2.26) |
-| Playwright chromium | 670/670 | 2026-11-30 (W8-09, Angular 21.2.26) |
-| Playwright visual | 337/337 | 2026-11-30 (W8-09, Angular 21.2.26) |
+| Backend `./mvnw -B test` | 662/662 | 2026-11-30 (H-01, clean clone) |
+| Payments `./mvnw -B test` | 34/34 | 2026-11-30 (H-01, clean clone) |
+| Frontend `npm test` | 58 files / 352 tests | 2026-11-30 (H-01, clean clone) |
+| Playwright chromium | 670/670 | 2026-11-30 (H-01, clean clone) |
+| Playwright visual | 337/337 | 2026-11-30 (H-01, clean clone) |
 | `ng build` initial bundle | 791.43 kB | 2026-11-30 (W8-09, Angular 21.2.26) |
 
 ### Rules of order
@@ -416,7 +417,7 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 - **V21 dropped legacy discussion replies (found 2026-11-30).** `V21__discussion_thread_canonical_migration.sql` copied only top-level `discussion_posts` (`WHERE dp.parent_post_id IS NULL`) into `discussion_thread`, then dropped the table, so replies on any pre-W5-01 database were lost. Forward-only: nothing to undo; production starts empty. Recorded in `schema-usage.md` (M-10).
 - **Schema differs from the plan in places (found 2026-11-30; details in `Docs/plan/schema-usage.md` §2).** `questions.extra` is TEXT holding JSON, not JSONB (M-06); YouTube connections store a plain `access_token` and lack `scopes`/`revoked_at`, and publish jobs' `idempotency_key` is not unique (M-13); one required quiz per content is enforced only in code (M-14); `live_sessions.join_url` remains (M-15); `courses.department_id` is nullable (M-01); certificate reissue (`schema-usage` §4.4, `supersedes_id`) has no column and V12's unique `(user_id, course_id, type)` would block it; `course_content(module_id, position)` is indexed twice (V8, V14). For H-02/H-07/H-09.
 - **Found by the 2026-11-30 api-catalogue reconciliation, for H-02 (not fixed).** (1) Affiliation approve/reject do not check the current status: rejecting an approved request sets `REJECTED` but leaves the teacher's college and `TEACHER` role (`AdminServiceImpl.approveAffiliation`/`rejectAffiliation`). (2) `DELETE /api/admin/colleges/{id}` (and `/reject`) only sets `REJECTED`. (3) Course restore writes no audit entry although W2-03 requires one (`CourseServiceImpl.restoreCourse`). (4) Flagging a post/thread or reporting a conversation files a new `PENDING` flag on every call (not idempotent). (5) Reporting a conversation with no messages stores a `MESSAGE` flag whose `contentId` is the conversation id (`MessagingServiceImpl.reportConversation`). (6) The reorder endpoints return raw `Module`/`CourseContent` entities instead of DTOs (staff-only).
-- **Demo seed has no `course_content` (found by W8-09).** `DemoDataSeeder` creates legacy `lectures` only (course 1: 4, course 2: 3; 0 modules, 0 content), although `CourseContent` is canonical (A-05). On a fresh demo the player, media descriptor, transcripts, preview and outline have nothing real to show, and k6 could not measure the media-descriptor p95. Owner: H-01 (deterministic seed).
+- **Hard-coded fallback signing secret (found by H-01, for H-02).** `MediaPlaybackServiceImpl` (signed stream URLs) and `YouTubePublishServiceImpl` (OAuth state) read `@Value("${app.jwt.secret:defaultSecretKey12345678901234567890}")`: a missing `app.jwt.secret` would sign with a literal from source, against the no-default-secrets rule (W8-17 covered properties files only). Remove the fallback and extend `NoDefaultSecretsTests` to `@Value` defaults.
 - **Frontend dev tooling advisories (W8-09).** `npm audit` (all deps) still reports advisories in build/dev-server tooling (e.g. `tar`, `proxy-addr`, `body-parser`, `fast-uri`); none is in the shipped bundle (`npm audit --omit=dev`: 0). For H-02.
 - **Spring Framework 6.2 advisories remain (W8-18).** GHSA-j9f9-w8pj-32f8 (SSE rendering) and GHSA-pc63-qcmh-9cmg (`XsltView`) affect spring-webmvc 6.2.19, the last open-source 6.2; fixed only in 7.0.9+ (Spring Boot 4). Neither service uses `SseEmitter`/`ResponseBodyEmitter`/`XsltView` (grep 2026-11-30). A Boot 4 migration is a separate story; until then any new SSE/XSLT use must be refused in review.
 - **Left for H-02 by W8-17.** The YouTube OAuth callback still simulates Google's token exchange (`YouTubePublishServiceImpl.handleCallback` stores a random `rt_…` token and channel); the payments service checks the token signature and expiry but not issuer/audience (`JwtService`).
