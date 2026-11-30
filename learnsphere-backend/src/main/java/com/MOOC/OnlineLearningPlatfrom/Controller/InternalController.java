@@ -64,7 +64,12 @@ public class InternalController {
             @RequestHeader(value = "X-Service-Id", required = false) String serviceId,
             @RequestBody(required = false) Map<String, Object> payload) {
 
-        if (expectedApiKey == null || !expectedApiKey.equals(apiKey) || !"payments-service".equals(serviceId)) {
+        // H-02: constant-time key comparison (as CollegeEntitlementController); a blank configured key never matches.
+        boolean keyMatches = expectedApiKey != null && !expectedApiKey.isBlank() && apiKey != null
+                && java.security.MessageDigest.isEqual(
+                        expectedApiKey.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        apiKey.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        if (!keyMatches || !"payments-service".equals(serviceId)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Unauthorized", "message", "Missing or invalid internal credentials"));
         }

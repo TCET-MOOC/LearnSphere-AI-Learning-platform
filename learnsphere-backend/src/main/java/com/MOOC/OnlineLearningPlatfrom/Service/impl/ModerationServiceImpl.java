@@ -249,6 +249,12 @@ public class ModerationServiceImpl implements ModerationService {
         FlaggedContent.Reason reason = mapCategory(reasonStr != null ? reasonStr : "SPAM");
         if (reason == null) reason = FlaggedContent.Reason.SPAM;
 
+        java.util.Optional<FlaggedContent> open = flaggedContentRepository.findFirstByContentTypeAndContentIdAndReporterIdAndStatus(
+                FlaggedContent.ContentType.DISCUSSION_POST, postId, reporterId, FlaggedContent.Status.PENDING);
+        if (open.isPresent()) {
+            return toDto(open.get());
+        }
+
         FlaggedContent flag = new FlaggedContent();
         flag.setContentType(FlaggedContent.ContentType.DISCUSSION_POST);
         flag.setContentId(postId);
@@ -270,6 +276,12 @@ public class ModerationServiceImpl implements ModerationService {
 
         FlaggedContent.Reason reason = mapCategory(reasonStr != null ? reasonStr : "SPAM");
         if (reason == null) reason = FlaggedContent.Reason.SPAM;
+
+        java.util.Optional<FlaggedContent> open = flaggedContentRepository.findFirstByContentTypeAndContentIdAndReporterIdAndStatus(
+                FlaggedContent.ContentType.DISCUSSION_THREAD, threadId, reporterId, FlaggedContent.Status.PENDING);
+        if (open.isPresent()) {
+            return toDto(open.get());
+        }
 
         FlaggedContent flag = new FlaggedContent();
         flag.setContentType(FlaggedContent.ContentType.DISCUSSION_THREAD);

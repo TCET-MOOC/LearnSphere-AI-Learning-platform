@@ -34,12 +34,12 @@ public class OrderController {
     @Value("${razorpay.key.id}")
     private String razorpayKeyId;
 
-    @Value("${razorpay.key.secret:}")
+    @Value("${razorpay.key.secret}")
     private String razorpayKeySecret;
 
     private final PaymentRepository paymentRepository;
 
-    @Value("${internal.api.key:}")
+    @Value("${internal.api.key}")
     private String internalApiKey;
 
     private final com.learnsphere.payments.observability.PaymentFailures paymentFailures;
@@ -198,7 +198,7 @@ public class OrderController {
             if (paymentRepository.existsByRazorpayPaymentId(rzpPaymentId)) {
                 return ResponseEntity.ok(Map.of(
                         "status", "SUCCESS",
-                        "message", "Payment already verified and enrollment confirmed!",
+                        "message", "Payment already verified.",
                         "order_id", rzpOrderId,
                         "payment_id", rzpPaymentId
                 ));
@@ -237,7 +237,7 @@ public class OrderController {
                     "signature_error: " + sigEx.getClass().getSimpleName());
             return ResponseEntity.badRequest().body(Map.of(
                     "status", "ERROR",
-                    "message", "Invalid signature: " + sigEx.getMessage()
+                    "message", "Invalid signature"
             ));
         }
 
@@ -261,6 +261,7 @@ public class OrderController {
         paymentRepository.save(payment);
 
         // Enroll Student in Main Backend
+        boolean enrolled = false;
         try {
             String url = mainBackendUrl + "/internal/enroll";
             HttpHeaders headers = new HttpHeaders();
@@ -280,10 +281,22 @@ public class OrderController {
 
             org.springframework.http.HttpEntity<Map<String, Object>> req = new org.springframework.http.HttpEntity<>(body, headers);
             restTemplate.postForEntity(url, req, String.class);
+            enrolled = true;
         } catch (Exception e) {
             // The payment is captured; enrolment must be retried (Docs/runbooks/failed-payment.md).
             paymentFailures.record(com.learnsphere.payments.observability.PaymentFailures.ENROLL, rzpOrderId, rzpPaymentId,
                     "internal_enroll: " + e.getClass().getSimpleName());
+        }
+
+        if (!enrolled) {
+            // H-02 (from W8-08): never claim an enrolment that did not happen. The payment is recorded;
+            // the webhook / runbook replay completes the enrolment idempotently.
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of(
+                    "status", "ENROLLMENT_PENDING",
+                    "message", "Payment verified. Your enrolment is still being confirmed.",
+                    "order_id", rzpOrderId,
+                    "payment_id", rzpPaymentId
+            ));
         }
 
         return ResponseEntity.ok(Map.of(

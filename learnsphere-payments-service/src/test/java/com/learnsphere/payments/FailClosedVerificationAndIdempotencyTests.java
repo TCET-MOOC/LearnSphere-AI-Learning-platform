@@ -70,10 +70,31 @@ public class FailClosedVerificationAndIdempotencyTests {
     @Value("${razorpay.key.secret}")
     private String razorpaySecret;
 
+    @Autowired
+    private org.springframework.web.client.RestTemplate restTemplate;
+
+    @Value("${internal.api.key}")
+    private String internalApiKey;
+
     @BeforeEach
     void setUp() {
         paymentRepository.deleteAll();
         orderRepository.deleteAll();
+        // H-02: the main backend accepts the enrolment, so a verified payment really is enrolled
+        // (an unreachable backend is the ENROLLMENT_PENDING case in PaymentFailureObservabilityTests).
+        org.springframework.test.web.client.MockRestServiceServer server =
+                org.springframework.test.web.client.MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build();
+        // Every other backend call (entitlement, course price) behaves as before: the backend is unreachable.
+        server.expect(org.springframework.test.web.client.ExpectedCount.manyTimes(),
+                        org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo(
+                                org.hamcrest.Matchers.not(org.hamcrest.Matchers.endsWith("/internal/enroll"))))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withException(
+                        new java.net.ConnectException("backend unreachable in this test")));
+        server.expect(org.springframework.test.web.client.ExpectedCount.manyTimes(),
+                        org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo(
+                                org.hamcrest.Matchers.endsWith("/internal/enroll")))
+                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.header("X-Internal-Key", internalApiKey))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess());
     }
 
     private String generateToken(Long userId) {

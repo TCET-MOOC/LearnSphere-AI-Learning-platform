@@ -442,6 +442,29 @@ stateDiagram-v2
     GRADED --> [*]
 ```
 
+**College affiliation request** (H-02; `AdminServiceImpl.requirePending`): a decided request is final; deciding it again is 409 and changes nothing.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: teacher requests
+    PENDING --> APPROVED: admin approves (college + TEACHER role set)
+    PENDING --> REJECTED: admin rejects
+    APPROVED --> [*]
+    REJECTED --> [*]
+```
+
+**YouTube publish job** (W2-13, worker H-02; `YouTubePublishProcessor`): one active job per content; the content keeps its UPLOAD source and gains the provider id.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: teacher publishes (Google client configured, channel connected)
+    PENDING --> UPLOADING: worker claims
+    UPLOADING --> COMPLETED: videos.insert returned an id
+    UPLOADING --> FAILED: Google refused / channel disconnected / file missing
+    COMPLETED --> [*]
+    FAILED --> [*]
+```
+
 ### 6.6 Business rules
 
 | ID | Rule | Source |

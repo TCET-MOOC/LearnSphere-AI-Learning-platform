@@ -119,6 +119,7 @@ public class AdminServiceImpl implements AdminService {
     public void approveAffiliation(Long requestId) {
         AffiliationRequest request = affiliationRequestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Affiliation request not found with id: " + requestId));
+        requirePending(request);
         request.setStatus(AffiliationRequest.Status.APPROVED);
         UserAccount teacher = request.getTeacher();
         teacher.setCollege(request.getClaimedCollege());
@@ -164,11 +165,20 @@ public class AdminServiceImpl implements AdminService {
         }
     }
 
+    /** H-02 (PLAN §6.5): PENDING -> APPROVED | REJECTED only; a decided request is final. */
+    private static void requirePending(AffiliationRequest request) {
+        if (request.getStatus() != AffiliationRequest.Status.PENDING) {
+            throw new com.MOOC.OnlineLearningPlatfrom.Exception.ConflictException(
+                    "Affiliation request is already " + request.getStatus());
+        }
+    }
+
     @Override
     @Transactional
     public void rejectAffiliation(Long requestId) {
         AffiliationRequest request = affiliationRequestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Affiliation request not found with id: " + requestId));
+        requirePending(request);
         request.setStatus(AffiliationRequest.Status.REJECTED);
         affiliationRequestRepository.save(request);
 

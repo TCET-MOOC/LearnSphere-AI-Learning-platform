@@ -37,6 +37,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -104,8 +105,8 @@ class PaymentFailureObservabilityTests {
         return HexFormat.of().formatHex(mac.doFinal((orderId + "|" + paymentId).getBytes(StandardCharsets.UTF_8)));
     }
 
-    private void verify(String orderId, String paymentId, String sig, long userId) throws Exception {
-        mockMvc.perform(post("/api/payments/orders/verify")
+    private org.springframework.test.web.servlet.ResultActions verify(String orderId, String paymentId, String sig, long userId) throws Exception {
+        return mockMvc.perform(post("/api/payments/orders/verify")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(userId))
                 .header("X-Request-Id", "trace-" + paymentId)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -139,6 +140,18 @@ class PaymentFailureObservabilityTests {
 
         assertThat(failures("enroll")).isEqualTo(before + 1);
         assertThat(output.getOut()).contains("payment_failure stage=enroll order_id=order_obs_enrol payment_id=pay_obs_enrol");
+    }
+
+    /** H-02 (from W8-08): the response must not claim an enrolment that did not happen. */
+    @Test
+    void enrolmentFailureIsReportedAsPendingNotConfirmed() throws Exception {
+        order("order_obs_pending", 63L);
+
+        verify("order_obs_pending", "pay_obs_pending", signature("order_obs_pending", "pay_obs_pending"), 63L)
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("ENROLLMENT_PENDING"))
+                .andExpect(jsonPath("$.message", org.hamcrest.Matchers.not(containsString("enrollment confirmed"))))
+                .andExpect(jsonPath("$.payment_id").value("pay_obs_pending"));
     }
 
     @Test

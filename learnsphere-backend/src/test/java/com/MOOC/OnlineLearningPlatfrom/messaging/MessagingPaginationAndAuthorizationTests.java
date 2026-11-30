@@ -295,4 +295,32 @@ public class MessagingPaginationAndAuthorizationTests extends PostgresIntegratio
                         .content(objectMapper.writeValueAsString(Map.of("reason", "SPAM"))))
                 .andExpect(status().isNotFound());
     }
+
+    /** H-02: one pending report per reporter and message; an empty conversation has nothing to report. */
+    @Test
+    @DisplayName("Reporting a conversation twice keeps one flag; an empty conversation cannot be reported")
+    void conversationReportsAreIdempotentAndNeedAMessage() throws Exception {
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(post("/api/conversations/{id}/report", conversation.getId())
+                            .with(asUser(userA))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of("reason", "SPAM"))))
+                    .andExpect(status().isOk());
+        }
+        assertThat(flaggedContentRepository.findAll())
+                .filteredOn(f -> userA.getUserId().equals(f.getReporterId())).hasSize(1);
+
+        Conversation empty = new Conversation();
+        empty.setParticipantA(userA);
+        empty.setParticipantB(admin);
+        empty = conversationRepository.save(empty);
+        long before = flaggedContentRepository.count();
+
+        mockMvc.perform(post("/api/conversations/{id}/report", empty.getId())
+                        .with(asUser(userA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("reason", "SPAM"))))
+                .andExpect(status().isBadRequest());
+        assertThat(flaggedContentRepository.count()).isEqualTo(before);
+    }
 }

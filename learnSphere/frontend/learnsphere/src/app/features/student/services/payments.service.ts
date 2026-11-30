@@ -29,6 +29,15 @@ export interface Order {
   updatedAt?: string;
 }
 
+/**
+ * H-02 (from W8-08): the verify endpoint answers SUCCESS only when the enrolment went through;
+ * ENROLLMENT_PENDING means the payment is recorded but the enrolment is still being completed.
+ */
+export function isEnrolmentConfirmed(response: unknown): boolean {
+  return typeof response === 'object' && response !== null
+    && (response as { status?: unknown }).status === 'SUCCESS';
+}
+
 @Injectable({
   providedIn: 'root'
 })

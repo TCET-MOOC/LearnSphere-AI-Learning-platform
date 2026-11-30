@@ -242,7 +242,16 @@ public class MessagingServiceImpl implements MessagingService {
         }
 
         List<Message> messages = messageRepository.findByConversation_IdOrderBySentAtAsc(conversationId);
-        Long contentId = messages.isEmpty() ? conversationId : messages.get(messages.size() - 1).getId();
+        if (messages.isEmpty()) {
+            // H-02: a MESSAGE flag must point at a message; an empty conversation has nothing to report.
+            throw new BadRequestException("This conversation has no messages to report");
+        }
+        Long contentId = messages.get(messages.size() - 1).getId();
+        Long reporterId = principal.getUser().getUserId();
+        if (flaggedContentRepository.findFirstByContentTypeAndContentIdAndReporterIdAndStatus(
+                FlaggedContent.ContentType.MESSAGE, contentId, reporterId, FlaggedContent.Status.PENDING).isPresent()) {
+            return;
+        }
 
         FlaggedContent flag = new FlaggedContent();
         flag.setContentType(FlaggedContent.ContentType.MESSAGE);

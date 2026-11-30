@@ -39,7 +39,7 @@ public class MediaPlaybackServiceImpl implements MediaPlaybackService {
             OwnershipService ownershipService,
             StorageService storageService,
             StoredFileRepository storedFileRepository,
-            @Value("${app.jwt.secret:defaultSecretKey12345678901234567890}") String jwtSecret) {
+            @Value("${app.jwt.secret}") String jwtSecret) {
         this.courseContentRepository = courseContentRepository;
         this.ownershipService = ownershipService;
         this.storageService = storageService;

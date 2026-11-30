@@ -11,19 +11,21 @@ import com.MOOC.OnlineLearningPlatfrom.Repository.MediaPublishJobRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.YouTubeChannelConnectionRepository;
 import com.MOOC.OnlineLearningPlatfrom.Security.CustomUserDetails;
 import com.MOOC.OnlineLearningPlatfrom.Security.OwnershipService;
+import com.MOOC.OnlineLearningPlatfrom.Service.GoogleYouTubeClient;
+import com.MOOC.OnlineLearningPlatfrom.Service.YouTubeOAuthSettings;
 import com.MOOC.OnlineLearningPlatfrom.Service.YouTubePublishService;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.crypto.Cipher;
 import javax.crypto.Mac;
-import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
+import java.net.URLEncoder;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -38,6 +40,9 @@ public class YouTubePublishServiceImpl implements YouTubePublishService {
     private final CourseContentRepository courseContentRepository;
     private final OwnershipService ownershipService;
     private final String jwtSecret;
+    private final YouTubeOAuthSettings settings;
+    private final GoogleYouTubeClient google;
+    private final YouTubeTokenCipher tokenCipher;
 
     private final Set<String> usedNonces = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
@@ -46,16 +51,34 @@ public class YouTubePublishServiceImpl implements YouTubePublishService {
             MediaPublishJobRepository jobRepository,
             CourseContentRepository courseContentRepository,
             OwnershipService ownershipService,
-            @Value("${app.jwt.secret:defaultSecretKey12345678901234567890}") String jwtSecret) {
+            @Value("${app.jwt.secret}") String jwtSecret,
+            YouTubeOAuthSettings settings,
+            GoogleYouTubeClient google,
+            YouTubeTokenCipher tokenCipher) {
         this.connectionRepository = connectionRepository;
         this.jobRepository = jobRepository;
         this.courseContentRepository = courseContentRepository;
         this.ownershipService = ownershipService;
         this.jwtSecret = jwtSecret;
+        this.settings = settings;
+        this.google = google;
+        this.tokenCipher = tokenCipher;
+    }
+
+    /** H-02: an optional integration fails closed instead of simulating Google. */
+    private void requireConfigured() {
+        if (!settings.isConfigured()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "YouTube publishing is not configured");
+        }
+    }
+
+    private static String enc(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     @Override
     public ConnectResponseDto getConnectUrl(CustomUserDetails principal) {
+        requireConfigured();
         Long userId = principal != null && principal.getUser() != null ? principal.getUser().getUserId() : 0L;
         long exp = Instant.now().plusSeconds(600).getEpochSecond(); // 10 min
         String nonce = UUID.randomUUID().toString().replace("-", "");
@@ -63,38 +86,49 @@ public class YouTubePublishServiceImpl implements YouTubePublishService {
         String sig = computeHmac(payload);
         String state = payload + ":" + sig;
 
-        String authUrl = "https://accounts.google.com/o/oauth2/v2/auth?"
-                + "client_id=learnsphere-youtube-client.apps.googleusercontent.com"
-                + "&redirect_uri=http://localhost:8080/api/teacher/media/youtube/callback"
+        String authUrl = settings.authUri() + "?"
+                + "client_id=" + enc(settings.clientId())
+                + "&redirect_uri=" + enc(settings.redirectUri())
                 + "&response_type=code"
-                + "&scope=https://www.googleapis.com/auth/youtube.upload%20https://www.googleapis.com/auth/youtube.readonly"
+                + "&scope=" + enc(YouTubeOAuthSettings.SCOPES)
                 + "&access_type=offline"
                 + "&prompt=consent"
-                + "&state=" + state;
+                + "&state=" + enc(state);
 
         return new ConnectResponseDto(authUrl, state);
     }
 
     @Override
     public ConnectionDto handleCallback(String code, String state, CustomUserDetails principal) {
-        validateState(state);
+        requireConfigured();
+        // H-02: Google's redirect is a top-level navigation without the in-memory bearer token, so the
+        // teacher is the one named in the signed, expiring, single-use state. A signed-in caller must match.
+        Long userId = validateState(state);
+        if (principal != null && principal.getUser() != null && !userId.equals(principal.getUser().getUserId())) {
+            throw new AccessDeniedException("OAuth state belongs to another user");
+        }
 
-        Long userId = principal != null && principal.getUser() != null ? principal.getUser().getUserId() : 0L;
-
-        // Mock/simulated Google token exchange for code
-        String rawRefreshToken = "rt_" + UUID.randomUUID();
-        String encryptedRefreshToken = encryptToken(rawRefreshToken);
-        String accessToken = "ya29." + UUID.randomUUID();
+        GoogleYouTubeClient.Tokens tokens;
+        GoogleYouTubeClient.Channel channel;
+        try {
+            tokens = google.exchangeCode(code);
+            if (tokens.refreshToken() == null || tokens.refreshToken().isBlank()) {
+                throw new GoogleYouTubeClient.GoogleApiException("Google returned no refresh token");
+            }
+            channel = google.myChannel(tokens.accessToken());
+        } catch (GoogleYouTubeClient.GoogleApiException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "YouTube connection failed: " + e.getMessage());
+        }
 
         YouTubeChannelConnection connection = connectionRepository.findByUserId(userId)
                 .orElseGet(YouTubeChannelConnection::new);
 
         connection.setUserId(userId);
-        connection.setChannelId("UC" + UUID.randomUUID().toString().substring(0, 16));
-        connection.setChannelTitle("Teacher Channel (" + (principal != null ? principal.getUsername() : "User") + ")");
-        connection.setEncryptedRefreshToken(encryptedRefreshToken);
-        connection.setAccessToken(accessToken);
-        connection.setTokenExpiresAt(LocalDateTime.now().plusHours(1));
+        connection.setChannelId(channel.id());
+        connection.setChannelTitle(channel.title());
+        connection.setEncryptedRefreshToken(tokenCipher.encrypt(tokens.refreshToken()));
+        connection.setAccessToken(tokenCipher.encrypt(tokens.accessToken()));
+        connection.setTokenExpiresAt(LocalDateTime.now().plusSeconds(Math.max(0, tokens.expiresInSeconds())));
         connection.setConnectedAt(LocalDateTime.now());
 
         connection = connectionRepository.save(connection);
@@ -120,6 +154,7 @@ public class YouTubePublishServiceImpl implements YouTubePublishService {
     @Override
     public PublishJobResponseDto startPublish(Long contentId, PublishJobRequestDto request, CustomUserDetails principal) {
         ownershipService.requireContentStaff(contentId, principal);
+        requireConfigured();
 
         CourseContent content = courseContentRepository.findById(contentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Content not found: " + contentId));
@@ -172,7 +207,8 @@ public class YouTubePublishServiceImpl implements YouTubePublishService {
         return toDto(job);
     }
 
-    private void validateState(String state) {
+    /** Returns the user id the state was issued to. */
+    private Long validateState(String state) {
         if (state == null || state.isBlank()) {
             throw new AccessDeniedException("Missing OAuth state");
         }
@@ -202,6 +238,11 @@ public class YouTubePublishServiceImpl implements YouTubePublishService {
         if (!usedNonces.add(nonce)) {
             throw new BadRequestException("OAuth state token has already been used");
         }
+        try {
+            return Long.parseLong(parts[0]);
+        } catch (NumberFormatException e) {
+            throw new AccessDeniedException("Invalid OAuth state user");
+        }
     }
 
     private String computeHmac(String data) {
@@ -219,25 +260,6 @@ public class YouTubePublishServiceImpl implements YouTubePublishService {
             return sb.toString();
         } catch (Exception e) {
             throw new RuntimeException("HMAC computation failed", e);
-        }
-    }
-
-    private String encryptToken(String token) {
-        try {
-            byte[] keyBytes = Arrays.copyOf(MessageDigest.getInstance("SHA-256")
-                    .digest(jwtSecret.getBytes(StandardCharsets.UTF_8)), 16);
-            SecretKeySpec secretKey = new SecretKeySpec(keyBytes, "AES");
-            Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
-            byte[] iv = new byte[16];
-            new SecureRandom().nextBytes(iv);
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey, new IvParameterSpec(iv));
-            byte[] encrypted = cipher.doFinal(token.getBytes(StandardCharsets.UTF_8));
-            byte[] combined = new byte[iv.length + encrypted.length];
-            System.arraycopy(iv, 0, combined, 0, iv.length);
-            System.arraycopy(encrypted, 0, combined, iv.length, encrypted.length);
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(combined);
-        } catch (Exception e) {
-            throw new RuntimeException("Token encryption failed", e);
         }
     }
 

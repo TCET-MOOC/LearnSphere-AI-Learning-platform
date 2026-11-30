@@ -201,6 +201,64 @@ public class CollegeAffiliationAndAuthoringGateTests extends PostgresIntegration
         assertThat(latest.getTitle()).containsIgnoringCase("Approved");
     }
 
+    private AffiliationRequest affiliation(UserAccount teacher, AffiliationRequest.Status status) {
+        AffiliationRequest req = new AffiliationRequest();
+        req.setTeacher(teacher);
+        req.setClaimedCollege(verifiedCollege);
+        req.setClaimedDepartment(department.getName());
+        req.setStatus(status);
+        req.setCreatedAt(LocalDateTime.now());
+        return affiliationRequestRepository.save(req);
+    }
+
+    /** H-02: only PENDING may be decided (PENDING -> APPROVED | REJECTED); a decided request is final. */
+    @Test
+    @DisplayName("Rejecting an APPROVED affiliation is refused with 409 and changes nothing")
+    void rejectingAnApprovedAffiliationIsRefused() throws Exception {
+        AffiliationRequest req = affiliation(approvedTeacher, AffiliationRequest.Status.APPROVED);
+        Long collegeBefore = userAccountRepository.findById(approvedTeacher.getUserId()).orElseThrow().getCollege().getId();
+
+        mockMvc.perform(post("/api/admin/affiliations/" + req.getId() + "/reject")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isConflict());
+
+        assertThat(affiliationRequestRepository.findById(req.getId()).orElseThrow().getStatus())
+                .isEqualTo(AffiliationRequest.Status.APPROVED);
+        assertThat(userAccountRepository.findById(approvedTeacher.getUserId()).orElseThrow().getCollege().getId())
+                .isEqualTo(collegeBefore);
+    }
+
+    @Test
+    @DisplayName("Approving a REJECTED affiliation is refused with 409 and grants no college")
+    void approvingARejectedAffiliationIsRefused() throws Exception {
+        UserAccount teacher = findOrCreateUser("rejected.teacher@learnsphere.test", "Rejected Teacher",
+                findOrCreateRole("TEACHER"), null);
+        AffiliationRequest req = affiliation(teacher, AffiliationRequest.Status.REJECTED);
+
+        mockMvc.perform(post("/api/admin/affiliations/" + req.getId() + "/approve")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isConflict());
+
+        assertThat(affiliationRequestRepository.findById(req.getId()).orElseThrow().getStatus())
+                .isEqualTo(AffiliationRequest.Status.REJECTED);
+        assertThat(userAccountRepository.findById(teacher.getUserId()).orElseThrow().getCollege()).isNull();
+    }
+
+    @Test
+    @DisplayName("Approving the same affiliation twice: the second call is 409")
+    void approvingTwiceIsRefused() throws Exception {
+        UserAccount teacher = findOrCreateUser("twice.teacher@learnsphere.test", "Twice Teacher",
+                findOrCreateRole("TEACHER"), null);
+        AffiliationRequest req = affiliation(teacher, AffiliationRequest.Status.PENDING);
+
+        mockMvc.perform(post("/api/admin/affiliations/" + req.getId() + "/approve")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/admin/affiliations/" + req.getId() + "/approve")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isConflict());
+    }
+
     @Test
     @DisplayName("Admin rejectAffiliation sets REJECTED status and sends rejection notification")
     void rejectAffiliationNotifiesTeacher() throws Exception {

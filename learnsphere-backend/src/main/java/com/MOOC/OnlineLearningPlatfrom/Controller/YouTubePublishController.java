@@ -29,7 +29,12 @@ public class YouTubePublishController {
                 .body(response);
     }
 
+    /**
+     * H-02: Google redirects the browser here without the in-memory bearer token; the signed,
+     * expiring, single-use {@code state} identifies the teacher (checked in the service).
+     */
     @GetMapping("/media/youtube/callback")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<YouTubePublishService.ConnectionDto> callback(
             @RequestParam("code") String code,
             @RequestParam("state") String state,

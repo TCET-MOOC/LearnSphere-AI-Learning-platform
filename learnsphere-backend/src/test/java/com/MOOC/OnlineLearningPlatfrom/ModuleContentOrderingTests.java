@@ -377,7 +377,11 @@ class ModuleContentOrderingTests extends PostgresIntegrationTest {
                         .with(asUser(teacher))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"position\": 1}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                // H-02: the reorder response never carries storage internals (W2-12)
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.filePath").doesNotExist())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.storageKey").doesNotExist())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.externalUrl").doesNotExist());
 
         List<CourseContent> reordered = courseContentRepository.findByModule_ModuleIdOrderByPositionAsc(module.getModuleId());
         assertThat(reordered).hasSize(3);

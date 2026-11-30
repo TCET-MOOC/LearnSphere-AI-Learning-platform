@@ -56,7 +56,7 @@ Take the `traceId` of that line and search **both** services' logs for it; the b
    ```
 5. Confirm the `enrollments` row exists and the learner sees the course under My Courses, then reply to the learner.
 
-Known gap (W8-08): the verify endpoint still answers "Payment verified and enrollment confirmed!" when step 3 fails, so the learner sees success but has no access until the replay. Tracked for H-02.
+What the learner saw (H-02): when the enrolment call fails, the verify endpoint answers `202` with `status: ENROLLMENT_PENDING`, and the course page says the payment is received and the enrolment is still being confirmed. It polls the real enrolment for a minute, then asks the learner to refresh later or contact support with the payment ID. It never claims an enrolment that did not happen.
 
 ## 3. `verify_config`, `create_order`, `webhook_error`: checkout broken
 

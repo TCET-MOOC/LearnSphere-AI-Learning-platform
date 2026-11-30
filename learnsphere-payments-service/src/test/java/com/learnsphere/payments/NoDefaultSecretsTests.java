@@ -10,7 +10,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,6 +46,33 @@ class NoDefaultSecretsTests {
                     if (value != null && !BARE_PLACEHOLDER.matcher(value.trim()).matches()) {
                         violations.add(file.getFileName() + ": " + key + " has a fallback or literal value");
                     }
+                }
+            }
+        }
+        assertThat(violations).isEmpty();
+    }
+
+    /** H-02: optional integrations whose empty value means "switched off". */
+    private static final Set<String> OPTIONAL_EMPTY_ALLOWED = Set.of("app.metrics.token");
+    private static final Pattern VALUE_WITH_DEFAULT = Pattern.compile("@Value\\(\"\\$\\{([^:}]+):(.*?)}\"\\)");
+    private static final Pattern SECRET_LIKE = Pattern.compile("(?i).*(secret|password|api[.-]?key|token).*");
+
+    /** H-02: no {@code @Value} on a secret-like key carries a default (not even empty), except optional features. */
+    @Test
+    void noValueInjectionGivesASecretADefault() throws IOException {
+        List<String> violations = new ArrayList<>();
+        try (Stream<Path> sources = Files.walk(Path.of("src", "main", "java"))) {
+            for (Path source : sources.filter(p -> p.toString().endsWith(".java")).toList()) {
+                Matcher m = VALUE_WITH_DEFAULT.matcher(Files.readString(source));
+                while (m.find()) {
+                    String key = m.group(1);
+                    if (!SECRET_LIKE.matcher(key).matches()) {
+                        continue;
+                    }
+                    if (OPTIONAL_EMPTY_ALLOWED.contains(key) && m.group(2).isEmpty()) {
+                        continue;
+                    }
+                    violations.add(source.getFileName() + ": " + m.group());
                 }
             }
         }

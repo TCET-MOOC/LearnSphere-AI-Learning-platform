@@ -63,6 +63,9 @@ this proves the procedure, not production-scale timing (H-05).
   `INTERNAL_API_KEY`, `POSTGRES_PASSWORD`, and for live payments `RAZORPAY_KEY_ID`,
   `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`. `METRICS_TOKEN` enables `/actuator/prometheus`
   (unset = closed). `NVIDIA_NIM_API_KEY` enables AI features (unset = "AI unavailable").
+  `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` and `YOUTUBE_REDIRECT_URI` (a Google Cloud OAuth web
+  client; the redirect URI ends in `/api/teacher/media/youtube/callback`) enable YouTube channel
+  connection and publishing (unset = "YouTube publishing is not configured", H-02).
 - **Profiles:** production uses `prod` and starts empty. Demo personas exist only under `demo`
   or `test` and need `SEED_PASSWORD`; never enable `demo` on a shared host.
 - **Database:** PostgreSQL 16 with databases `MOOC` and `learnsphere_payments`; Flyway migrates
@@ -72,8 +75,6 @@ this proves the procedure, not production-scale timing (H-05).
 ## Known issues
 
 - **Spring Framework 6.2 advisories** (above) remain until a Spring Boot 4 migration.
-- **YouTube channel connection is simulated:** the OAuth callback stores a placeholder token.
-  Owner: H-02.
 - **Payment ledger:** "one row per gateway payment" is enforced in code but not yet by a database
   unique constraint. Owner: H-05.
 - **Placeholders still visible:** the lesson "Resources" tab lists invented files, and the

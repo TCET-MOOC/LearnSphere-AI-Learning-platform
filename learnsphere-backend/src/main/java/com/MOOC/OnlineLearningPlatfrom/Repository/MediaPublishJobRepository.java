@@ -16,4 +16,7 @@ public interface MediaPublishJobRepository extends JpaRepository<MediaPublishJob
     Optional<MediaPublishJob> findByTeacherIdAndContentIdAndIdempotencyKey(Long teacherId, Long contentId, String idempotencyKey);
 
     List<MediaPublishJob> findByTeacherId(Long teacherId);
+
+    /** H-02: the publish worker's queue, oldest first. */
+    List<MediaPublishJob> findByStatusOrderByCreatedAtAsc(String status);
 }

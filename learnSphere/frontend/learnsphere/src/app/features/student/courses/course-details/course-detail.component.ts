@@ -13,7 +13,8 @@ import { AssignmentService } from '@core/services/assignment.service';
 import { ApiService } from '@core/services/api.service';
 import { Module, Assignment, CourseFeedback, CourseRatingSummary } from '@core/models/course.model';
 import { LucideAngularModule, Award, Download, CheckCircle, BookOpen, Star, FileText, MessageSquare, Layers, Trophy, ChevronDown, ChevronRight } from 'lucide-angular';
-import { PaymentsService } from '../../services/payments.service';
+import { PaymentsService, isEnrolmentConfirmed } from '../../services/payments.service';
+import { COURSE_PAYMENT_COPY } from '@core/content/course-payment.content';
 import { ActivateDirective } from '@shared/directives/activate.directive';
 
 declare var Razorpay: any;
@@ -386,16 +387,22 @@ export class CourseDetailComponent implements OnInit {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature
             }).subscribe({
-              next: () => {
+              next: (result: unknown) => {
+                if (!isEnrolmentConfirmed(result)) {
+                  // H-02: the payment is recorded but the enrolment is not confirmed yet.
+                  this.notificationService.info(COURSE_PAYMENT_COPY.pending);
+                  this.waitForEnrolment();
+                  return;
+                }
                 this.confirmingPayment = false;
                 this.isEnrolled = true;
-                this.notificationService.success('🎉 Payment verified successfully! You are now enrolled.');
+                this.notificationService.success(COURSE_PAYMENT_COPY.enrolled);
                 this.checkEnrollment();
                 this.cdr.markForCheck();
               },
               error: () => {
-                // Fallback check
-                this.handlePaymentSuccess(user.id);
+                // The verify call failed in transit: wait for a confirmed enrolment, not a PAID order.
+                this.waitForEnrolment();
               }
             });
           },
@@ -434,36 +441,35 @@ export class CourseDetailComponent implements OnInit {
     });
   }
 
-  private handlePaymentSuccess(userId: number): void {
+  /**
+   * H-02: after a verified (or possibly verified) payment, poll the real enrolment — the course
+   * detail is readable only once enrolled — instead of treating a PAID order as an enrolment.
+   */
+  private waitForEnrolment(): void {
     this.confirmingPayment = true;
     this.enrolling = false;
     this.cdr.markForCheck();
-    
-    // Poll for status
-    const pollInterval = setInterval(() => {
-      this.paymentsService.getMyOrders().subscribe({
-        next: (orders) => {
-          // find the specific order for this course that is PAID
-          const order = orders.find(o => o.courseId === this.courseId && o.status === 'PAID');
-          if (order) {
-            clearInterval(pollInterval);
-            this.confirmingPayment = false;
-            this.notificationService.success('Payment successful! You are now enrolled.');
-            this.isEnrolled = true;
-            this.checkEnrollment(); // reload state
-          }
-        }
-      });
-    }, 2000);
 
-    // Stop polling after 30 seconds
-    setTimeout(() => {
-      clearInterval(pollInterval);
+    const poll = setInterval(() => {
+      this.studentService.getCourseDetail(this.courseId).subscribe({
+        next: () => {
+          clearInterval(poll);
+          clearTimeout(giveUp);
+          this.confirmingPayment = false;
+          this.notificationService.success(COURSE_PAYMENT_COPY.enrolled);
+          this.checkEnrollment();
+        },
+        error: () => { /* not enrolled yet */ }
+      });
+    }, 3000);
+
+    const giveUp = setTimeout(() => {
+      clearInterval(poll);
       if (this.confirmingPayment) {
         this.confirmingPayment = false;
         this.cdr.markForCheck();
-        this.notificationService.info('Payment confirmation is taking longer than expected. Please refresh the page in a few minutes.');
+        this.notificationService.info(COURSE_PAYMENT_COPY.slow);
       }
-    }, 30000);
+    }, 60000);
   }
 }

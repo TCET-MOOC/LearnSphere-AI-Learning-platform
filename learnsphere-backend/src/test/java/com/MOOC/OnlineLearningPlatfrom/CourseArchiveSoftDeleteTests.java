@@ -168,6 +168,29 @@ class CourseArchiveSoftDeleteTests extends PostgresIntegrationTest {
         assertThat(enrollmentRepository.findById(enrollment.getEnrollmentId())).isPresent();
     }
 
+    @Autowired
+    private com.MOOC.OnlineLearningPlatfrom.Repository.AuditLogRepository auditLogRepository;
+
+    /** H-02 (W2-03): archive and restore are audited with the old and new status. */
+    @Test
+    @DisplayName("Archive and restore each write a COURSE_STATUS_CHANGED audit entry")
+    void archiveAndRestoreAreAudited() throws Exception {
+        Course course = createCourse("Course Audited", Course.Status.LIVE);
+
+        mockMvc.perform(delete("/api/courses/" + course.getId()).with(asTeacher()))
+                .andExpect(status().is2xxSuccessful());
+        mockMvc.perform(post("/api/courses/" + course.getId() + "/restore").with(asTeacher()))
+                .andExpect(status().isOk());
+
+        var entries = auditLogRepository.findByResourceTypeAndResourceIdOrderByIdAsc(
+                com.MOOC.OnlineLearningPlatfrom.Service.AuditService.RESOURCE_COURSE, course.getId());
+        assertThat(entries)
+                .extracting(e -> e.getAction(), e -> e.getBeforeJson().get("status"), e -> e.getAfterJson().get("status"))
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("COURSE_STATUS_CHANGED", "LIVE", "ARCHIVED"),
+                        org.assertj.core.groups.Tuple.tuple("COURSE_STATUS_CHANGED", "ARCHIVED", "DRAFT"));
+    }
+
     @Test
     @DisplayName("Restoring an archived course transitions status to DRAFT")
     void shouldRestoreArchivedCourseToDraft() throws Exception {

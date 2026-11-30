@@ -341,4 +341,36 @@ public class CanonicalPostModerationTests extends PostgresIntegrationTest {
                         .content(objectMapper.writeValueAsString(Map.of("reason", "SPAM"))))
                 .andExpect(status().isNotFound());
     }
+
+    /** H-02: reporting the same item again while the reporter's flag is pending files no duplicate. */
+    @Test
+    @DisplayName("Repeated reports of the same post or thread by one user keep a single PENDING flag")
+    public void testRepeatedReportsAreIdempotent() throws Exception {
+        MvcResult postRes = mockMvc.perform(post("/api/threads/" + cleanThread.getThreadId() + "/posts")
+                        .with(auth(teacher))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("body", "Office hours moved to Friday"))))
+                .andExpect(status().isOk())
+                .andReturn();
+        Long postId = objectMapper.readTree(postRes.getResponse().getContentAsString()).get("postId").asLong();
+
+        for (int i = 0; i < 3; i++) {
+            mockMvc.perform(post("/api/posts/" + postId + "/flag")
+                            .with(auth(student))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of("reason", "SPAM"))))
+                    .andExpect(status().isOk());
+            mockMvc.perform(post("/api/threads/" + cleanThread.getThreadId() + "/flag")
+                            .with(auth(student))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of("reason", "SPAM"))))
+                    .andExpect(status().isOk());
+        }
+
+        List<FlaggedContent> flags = flaggedContentRepository.findAll();
+        assertThat(flags).filteredOn(f -> f.getContentType() == FlaggedContent.ContentType.DISCUSSION_POST
+                && f.getContentId().equals(postId) && student.getUserId().equals(f.getReporterId())).hasSize(1);
+        assertThat(flags).filteredOn(f -> f.getContentType() == FlaggedContent.ContentType.DISCUSSION_THREAD
+                && f.getContentId().equals(cleanThread.getThreadId()) && student.getUserId().equals(f.getReporterId())).hasSize(1);
+    }
 }

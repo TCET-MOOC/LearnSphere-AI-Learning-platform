@@ -117,9 +117,9 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | PUT | `/api/admin/colleges/affiliations/{requestId}/reject` | admin | Harden |  |
 | POST | `/api/admin/colleges/affiliations/{requestId}/reject` | admin | Live (W6-10) | POST alias of the PUT reject handler |
 | GET | `/api/admin/affiliations` | admin | Live (W6-10) | Alias of `GET /api/admin/colleges/affiliations` (same handler); `private, no-store` |
-| PUT | `/api/admin/affiliations/{requestId}/approve` | admin | Live (W6-10) | Alias of the `/colleges/affiliations/…/approve` handler: `APPROVED`, sets the teacher's college, assigns `TEACHER` if missing; audit; unknown id → 404 |
+| PUT | `/api/admin/affiliations/{requestId}/approve` | admin | Live (W6-10) | Alias of the `/colleges/affiliations/…/approve` handler: `APPROVED`, sets the teacher's college, assigns `TEACHER` if missing; audit; unknown id → 404; a request that is not `PENDING` → 409, unchanged (H-02) |
 | POST | `/api/admin/affiliations/{requestId}/approve` | admin | Live (W6-10) | POST alias of the approve handler |
-| PUT | `/api/admin/affiliations/{requestId}/reject` | admin | Live (W6-10) | Alias of the `/colleges/affiliations/…/reject` handler: `REJECTED`; notifies the teacher; audit `AFFILIATION_REJECTED`; unknown id → 404 |
+| PUT | `/api/admin/affiliations/{requestId}/reject` | admin | Live (W6-10) | Alias of the `/colleges/affiliations/…/reject` handler: `REJECTED`; notifies the teacher; audit `AFFILIATION_REJECTED`; unknown id → 404; a request that is not `PENDING` → 409, unchanged (H-02) |
 | POST | `/api/admin/affiliations/{requestId}/reject` | admin | Live (W6-10) | POST alias of the reject handler |
 | GET | `/api/admin/audit` | admin | Live (W1-03) | Canonical audit read: `PageResponse` (default size 20, id desc); filters `actorId`, `resourceType`, `resourceId`, `action`; read-only; `private, no-store` |
 | GET | `/api/admin/audit-logs` | admin | Live (W6-10) | Alias of `GET /api/admin/audit` (same handler and filters); `private, no-store` |
@@ -199,10 +199,10 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | POST | `/api/teacher/upload/video` | teacher | Harden | 201 `{mediaKey}`; MP4/WebM MIME + magic-byte check, 200 MB, private storage (W2-12; A-25) |
 | GET | `/api/teacher/media/youtube/connection` | teacher | New | Connection status/title only; never tokens (W2-13) |
 | DELETE | `/api/teacher/media/youtube/connection` | teacher | New | Revoke local channel connection and token (W2-13) |
-| GET | `/api/teacher/media/youtube/callback` | public | New | OAuth redirect; signed single-use state; no access token in response (W2-13) |
-| POST | `/api/teacher/media/youtube/connect` | teacher | New | Start OAuth; returns authorization URL; upload scope; audit (W2-13) |
+| GET | `/api/teacher/media/youtube/callback` | public | Live (H-02) | Google's OAuth redirect (no bearer token): the signed, 10-min, single-use state names the teacher; a signed-in caller must be that teacher (else 403); real code exchange + `channels.list mine=true`; tokens stored AES-GCM encrypted; Google refusal → 502, nothing stored; not configured → 503; no token in the response |
+| POST | `/api/teacher/media/youtube/connect` | teacher | Live (H-02) | Start OAuth; authorization URL from `YOUTUBE_CLIENT_ID`/`YOUTUBE_REDIRECT_URI` (URL-encoded), upload + readonly scope, offline access; 503 "YouTube publishing is not configured" without credentials |
 | GET | `/api/teacher/media/youtube/jobs/{jobId}` | teacher | New | Own publish job status; no tokens; `private, no-store` (W2-13) |
-| POST | `/api/teacher/contents/{contentId}/youtube-publish` | teacher | New | 202 `{jobId}`; idempotency key; 409 active duplicate; 404 foreign content; local source remains fallback (W2-13) |
+| POST | `/api/teacher/contents/{contentId}/youtube-publish` | teacher | Live (H-02) | 202 `{jobId}`; idempotency key; 409 active duplicate; 404 foreign content; 503 when not configured; the worker (every 30 s) uploads PENDING jobs → `COMPLETED` + provider id, or `FAILED` + Google's reason; local source remains fallback (W2-13) |
 | POST | `/api/teacher/youtube/import-playlist` | teacher | Live (W8-04) | Ownership checked before any YouTube call (foreign course/module → 404). Writes canonical `VIDEO` content (`sourceType=YOUTUBE`, `providerVideoId`; duration 0 when YouTube does not report it). Videos already in the course or repeated in the playlist are skipped and listed in `skippedVideoIds`; re-import adds nothing. Upstream failure → 502 `UPSTREAM_UNAVAILABLE`; HTTP 429 → 429 `QUOTA_EXCEEDED`; empty/private playlist or missing video → 422 `UNPROCESSABLE`; nothing is imported and no lectures are invented (decided with the user 2026-11-29) |
 | GET | `/api/teacher/youtube/transcript/{videoId}` | teacher | Retired (W8-04) | Returned one hard-coded paragraph for every video; replaced by stored per-content transcripts below (404) |
 | PUT | `/api/teacher/contents/{contentId}/transcript` | teacher | Live (W8-04; UI W8-16) | Course staff only (`requireContentStaff`; foreign → 404). Body `{transcript}` 1–100,000 chars (else 400); one row per content (upsert) in `content_transcripts`; `private, no-store`. Written from the course editor's per-lesson Transcript editor (W8-16) |
@@ -317,7 +317,7 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | GET | `/api/conversations/{id}/messages` | self | Live |  |
 | POST | `/api/conversations/{id}/messages` | self | Live |  |
 | POST | `/api/conversations/{id}/block` | self | Live (W5-08) | Participant or admin (else 404); records the blocker; `private, no-store` |
-| POST | `/api/conversations/{id}/report` | self | Live (W5-08) | Participant or admin (else 404); files a `PENDING` `MESSAGE` flag on the latest message (`{reason}`, default `SPAM`); `private, no-store` |
+| POST | `/api/conversations/{id}/report` | self | Live (W5-08) | Participant or admin (else 404); files a `PENDING` `MESSAGE` flag on the latest message (`{reason}`, default `SPAM`); repeat while pending → no new flag; no messages → 400 (H-02); `private, no-store` |
 | POST | `/api/conversations/{id}/unblock` | self | Live (W5-08) | Participant or admin (else 404); only the blocker or an admin may unblock (else 400); `private, no-store` |
 | GET | `/api/courses/{courseId}/discussion` | enrolled | Retire | legacy model; retire (A-13) |
 | GET | `/api/courses/{courseId}/announcements` | enrolled | Live (W5-05) | `requireEnrolled` (enrolled, course staff or admin; else 404); active announcements of that course only; `private, no-store` |
@@ -341,7 +341,7 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | GET | `/api/notifications/unread-count` | self | Live |  |
 | POST | `/api/notifications/outbox/process` | admin | Live (W8-17) | On-demand outbox delivery; the scheduler also runs it. Returns `{processed}`; `private, no-store` (added W5-06; admin-only since W8-17) |
 | DELETE | `/api/posts/{id}` | enrolled | Harden |  |
-| POST | `/api/posts/{id}/flag` | enrolled | Live (W5-04) | `requireEnrolled` on the post's course (else 404); marks the post flagged and files a `PENDING` flag (`{reason}`, default `SPAM`); `private, no-store` |
+| POST | `/api/posts/{id}/flag` | enrolled | Live (W5-04) | `requireEnrolled` on the post's course (else 404); marks the post flagged and files a `PENDING` flag (`{reason}`, default `SPAM`); one pending flag per reporter (H-02); `private, no-store` |
 | PUT | `/api/posts/{id}` | enrolled | Harden |  |
 | GET | `/api/teacher/live-sessions` | teacher | Live |  |
 | POST | `/api/teacher/live-sessions` | teacher | Harden | Accept/validate `sourceType` + HTTPS HLS/YouTube `sourceUrl`; reject RTMP/stream keys; no placeholder join link (W5-10; A-26) |
@@ -351,7 +351,7 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 | DELETE | `/api/threads/{id}` | enrolled | Harden |  |
 | GET | `/api/threads/{id}` | enrolled | Harden |  |
 | PUT | `/api/threads/{id}` | enrolled | Harden |  |
-| POST | `/api/threads/{id}/flag` | enrolled | Live (W5-04) | `requireEnrolled` on the thread's course (else 404); marks the thread flagged and files a `PENDING` flag; `private, no-store` |
+| POST | `/api/threads/{id}/flag` | enrolled | Live (W5-04) | `requireEnrolled` on the thread's course (else 404); marks the thread flagged and files a `PENDING` flag; one pending flag per reporter (H-02); `private, no-store` |
 | GET | `/api/threads/{id}/posts` | enrolled | Harden |  |
 | POST | `/api/threads/{id}/posts` | enrolled | Harden |  |
 
@@ -441,7 +441,7 @@ Base host `http://localhost:8081`; API root `/api/payments` (`learnsphere-paymen
 | Method | Path | Screen | Perm (target) | Target | Notes |
 |---|---|---|---|---|---|
 | POST | `/api/payments/orders` | SCR-07 | student (self) | Harden | Trusts body `userId` today; must derive the user from auth and load the course price server-side; no ₹1,000 fallback (AUD-04) |
-| POST | `/api/payments/orders/verify` | SCR-08 | student (self) | Harden | Signature check is fail-open today; must fail closed + idempotent (AC-19; AUD-03) |
+| POST | `/api/payments/orders/verify` | SCR-08 | student (self) | Live (W6, H-02) | Fail closed + idempotent (AC-19; AUD-03). 200 `SUCCESS` only when the backend enrolment succeeded; otherwise 202 `ENROLLMENT_PENDING` (payment recorded; webhook/runbook replay completes it, H-02) |
 | POST | `/api/payments/orders/simulate-success` | — | none | Retire | Unauthenticated, replayable; remove and replace with a `test`-profile fake (W6-04; AUD-04) |
 | GET | `/api/payments/orders/{userId}` | SCR-22 | self | Retire | Leaks any user's orders; replace with `/orders/me` (AUD-04) |
 | GET | `/api/payments/orders/me` | SCR-22 | self | New | Own orders only; paginated; used by payment history (W6-02/W6-14) |

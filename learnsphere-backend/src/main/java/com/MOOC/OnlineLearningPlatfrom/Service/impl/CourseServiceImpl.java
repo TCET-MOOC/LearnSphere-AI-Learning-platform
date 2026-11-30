@@ -374,8 +374,10 @@ public class CourseServiceImpl implements CourseService {
         Course course = getCourseEntity(id);
         assertOwner(course, principal);
 
+        Course.Status before = course.getStatus();
         course.setStatus(Course.Status.ARCHIVED);
         courseRepository.save(course);
+        auditStatusChange(id, before, Course.Status.ARCHIVED);
         if (publicCacheService != null) {
             publicCacheService.invalidateCourse(id);
         }
@@ -393,10 +395,23 @@ public class CourseServiceImpl implements CourseService {
 
         course.setStatus(Course.Status.DRAFT);
         Course saved = courseRepository.save(course);
+        auditStatusChange(id, Course.Status.ARCHIVED, Course.Status.DRAFT);
         if (publicCacheService != null) {
             publicCacheService.invalidateCourse(id);
         }
         return CourseResponseDto.from(saved, lectureRepository.countByCourse_Id(id));
+    }
+
+    /** H-02 (W2-03): archive and restore are audited like the admin status change. */
+    private void auditStatusChange(Long courseId, Course.Status before, Course.Status after) {
+        if (auditService != null) {
+            auditService.record(
+                    AuditService.COURSE_STATUS_CHANGED,
+                    AuditService.RESOURCE_COURSE,
+                    courseId,
+                    Map.of("status", before != null ? before.name() : "UNKNOWN"),
+                    Map.of("status", after.name()));
+        }
     }
 
     @Override

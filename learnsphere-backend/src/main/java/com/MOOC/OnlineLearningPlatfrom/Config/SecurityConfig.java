@@ -112,6 +112,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/user-roles/**").hasRole("ADMIN")
                         .requestMatchers("/api/roles/**").hasRole("ADMIN")
+                        // H-02: Google's OAuth redirect carries no bearer token; the signed one-time state authenticates it.
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/teacher/media/youtube/callback").permitAll()
                         .requestMatchers("/api/teacher/**").hasAnyRole("TEACHER", "ADMIN")
                         .anyRequest().authenticated()
                 )
