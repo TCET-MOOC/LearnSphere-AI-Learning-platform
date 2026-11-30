@@ -11,6 +11,12 @@ Each alert in `ops/prometheus/alerts.yml` links to one of these pages.
 | `LearnSphereApiErrorRateHigh` | warning | [high-error-rate.md](high-error-rate.md) |
 | `LearnSphereApiLatencyHigh`, `LearnSphereDbPoolSaturated` | warning | [high-latency.md](high-latency.md) |
 
+Not alert-driven:
+
+| Situation | Runbook |
+|---|---|
+| Database lost or corrupted; restore drill (W8-09) | [backup-restore.md](backup-restore.md) |
+
 ## Shared facts
 
 - **Logs** are JSON (logstash encoder) and every line has `traceId`. A client may send `X-Request-Id`; otherwise the service generates one and returns it as `X-Trace-Id`. The payments service forwards the trace id to the backend (`AppConfig` RestTemplate interceptor), so one checkout has one `traceId` in both services' logs.

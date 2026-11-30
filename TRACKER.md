@@ -5,9 +5,9 @@
 
 | | |
 |---|---|
-| Last updated | 2026-11-30 (W8-18) |
-| Current phase | **Wave 8 in progress.** Phase 0 and Waves 1–7 are complete and tagged (`wave-0-done`…`wave-7-done`). Wave 8: W8-01…W8-08 and W8-10…W8-18 done; W8-09 remains. |
-| Next milestone | **Wave 8 gate** after W8-09; then Hardening (H-01…H-11). |
+| Last updated | 2026-11-30 (W8-09) |
+| Current phase | **Wave 8 in progress.** Phase 0 and Waves 1–7 are complete and tagged (`wave-0-done`…`wave-7-done`). Wave 8: all stories done (W8-01…W8-18); the Wave 8 gate is next. |
+| Next milestone | **Wave 8 gate**; then Hardening (H-01…H-11). |
 | Plan | [`Docs/PLAN.md`](Docs/PLAN.md) · **Backlog: [`Docs/plan/waves.md`](Docs/plan/waves.md)** · API: [`Docs/plan/api-catalogue.md`](Docs/plan/api-catalogue.md) · Data: [`Docs/plan/schema-usage.md`](Docs/plan/schema-usage.md) |
 | Audit | [`audit.md`](audit.md) (2026-10-24) — 5 P0 findings and the P1/P2 remediation overlay `AUD-01…AUD-16` |
 | Repo | `https://github.com/TCET-MOOC/LearnSphere-AI-Learning-Platform.git` |
@@ -223,7 +223,7 @@ Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-7--client-exp
 - [x] W8-15 Instructor profile page (SCR-62) + headline on teacher profile
 - [x] W8-16 Stored transcripts end to end (follow-up to W8-04) — added 2026-11-29
 - [x] W8-18 Patched server runtime (Spring Boot 3.5.16) from the W8-09 scan — added 2026-11-30
-- [ ] W8-09 Release readiness
+- [x] W8-09 Release readiness (k6, dependency scan, backup/restore drill, release notes)
 
 Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-8--intelligence-discovery-and-release).
 
@@ -308,9 +308,8 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 ## 3. Next up (in order)
 
-1. **W8-09** Release readiness: performance test, security scan, backup/restore drill, release notes.
-2. **Wave 8 gate:** full suite across Phase 0 and Waves 1–8, Exit line, audit/design overlays → commit `Wave 8 complete`, tag `wave-8-done`.
-3. **Hardening** H-01…H-11 in backlog order.
+1. **Wave 8 gate:** full suite across Phase 0 and Waves 1–8, Exit line, audit/design overlays → commit `Wave 8 complete`, tag `wave-8-done`.
+2. **Hardening** H-01…H-11 in backlog order.
 
 ### Open follow-ups (no story yet)
 
@@ -327,10 +326,10 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 |---|---|---|
 | Backend `./mvnw -B test` | 659/659 | 2026-11-30 (W8-18, Spring Boot 3.5.16) |
 | Payments `./mvnw -B test` | 34/34 | 2026-11-30 (W8-18, Spring Boot 3.5.16) |
-| Frontend `npm test` | 58 files / 352 tests | 2026-11-30 (W8-16) |
-| Playwright chromium | 670/670 (3 axe timeouts under build load passed on re-run) | 2026-11-30 (W8-16) |
-| Playwright visual | 337/337 | 2026-11-30 (W8-16) |
-| `ng build` initial bundle | 787.34 kB | 2026-11-30 (W8-16) |
+| Frontend `npm test` | 58 files / 352 tests | 2026-11-30 (W8-09, Angular 21.2.26) |
+| Playwright chromium | 670/670 | 2026-11-30 (W8-09, Angular 21.2.26) |
+| Playwright visual | 337/337 | 2026-11-30 (W8-09, Angular 21.2.26) |
+| `ng build` initial bundle | 791.43 kB | 2026-11-30 (W8-09, Angular 21.2.26) |
 
 ### Rules of order
 
@@ -388,6 +387,7 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 | 2026-11-30 | Wave 8 backlog ends at W8-16 + W8-09 | Added and ran W8-17 (retire production fakes; enforce internal-key and JWT secrets) before W8-15 | Four security defects found during the docs reconciliation: YouTube publish simulators live for any teacher, outbox processing open to any user, a repo-public fallback JWT secret in payments, and an entitlement query trusting any `X-Internal-Key`. Fix-now chosen by the user 2026-11-30. |
 | 2026-11-30 | W8-16: AI summary and quiz "read the stored transcript by `contentId` … instead of client-sent text" | The summary is `contentId`-only (client text → 400). Quiz generation accepts `contentId` **or** the teacher's pasted notes (not both); the lecture quiz modal defaults to the stored transcript | The teacher Upload page's free-text notes box is not tied to a lesson; removing pasted text would have removed it or needed a lesson picker (layout change). Quiz generation is teacher/admin-only, so pasted text exposes nothing. Decided with the user 2026-11-30. Closes the W8-02 row's "binding to the stored transcript" follow-up. |
 | 2026-11-30 | Stack: Spring Boot 3.3.5 (`AGENTS.md` §1, `CLAUDE.md`, PLAN §5) | Both services on Spring Boot 3.5.16 with patched managed versions (W8-18, PLAN A-30); new story W8-18 run before W8-09 closed | The W8-09 dependency scan found ~100 advisory groups per service on 3.3.5, several CVSS 9.1–9.8 (Tomcat, Spring MVC, Spring Security). 2 remain per service (Spring Framework 6.2.19, no open-source fix; features unused). Decided with the user 2026-11-30. `AGENTS.md` is frozen and unchanged. |
+| 2026-11-30 | W8-09 security scan with OWASP dependency-check (agreed with the user) | Java dependencies scanned with OSV-Scanner over CycloneDX SBOMs of the resolved trees; frontend with `npm audit` | OWASP dependency-check 12.1.0 could not finish without an NVD API key: the NVD API returned HTTP 524 at 94 % of the 433,914-record download (39 min), and that version also failed on over-long reference URLs. Re-run it in CI once an `NVD_API_KEY` secret exists (H-02). |
 | 2026-11-30 | OpenAPI: backend document generated in CI only (`openapi-document` artifact); no payments document | Added the published API reference (outside the backlog, requested by the user): backend operations grouped into 13 functional tags with summaries and security matching `SecurityConfig` (bearer default, 28 public, `X-Internal-Key` on `/internal/**`); springdoc in the payments service (off in `prod`, test-profile fakes excluded); snapshots + Redoc viewer in `Docs/api/`; CI uploads `openapi-document-payments`. Guards: `OpenApiDocumentQualityTests`, `PaymentsOpenApiDocumentTests` | The generated document listed every endpoint under Java class names with no summaries and showed public endpoints as needing a token; the payments service had no contract at all. |
 
 ---
@@ -416,6 +416,8 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 - **V21 dropped legacy discussion replies (found 2026-11-30).** `V21__discussion_thread_canonical_migration.sql` copied only top-level `discussion_posts` (`WHERE dp.parent_post_id IS NULL`) into `discussion_thread`, then dropped the table, so replies on any pre-W5-01 database were lost. Forward-only: nothing to undo; production starts empty. Recorded in `schema-usage.md` (M-10).
 - **Schema differs from the plan in places (found 2026-11-30; details in `Docs/plan/schema-usage.md` §2).** `questions.extra` is TEXT holding JSON, not JSONB (M-06); YouTube connections store a plain `access_token` and lack `scopes`/`revoked_at`, and publish jobs' `idempotency_key` is not unique (M-13); one required quiz per content is enforced only in code (M-14); `live_sessions.join_url` remains (M-15); `courses.department_id` is nullable (M-01); certificate reissue (`schema-usage` §4.4, `supersedes_id`) has no column and V12's unique `(user_id, course_id, type)` would block it; `course_content(module_id, position)` is indexed twice (V8, V14). For H-02/H-07/H-09.
 - **Found by the 2026-11-30 api-catalogue reconciliation, for H-02 (not fixed).** (1) Affiliation approve/reject do not check the current status: rejecting an approved request sets `REJECTED` but leaves the teacher's college and `TEACHER` role (`AdminServiceImpl.approveAffiliation`/`rejectAffiliation`). (2) `DELETE /api/admin/colleges/{id}` (and `/reject`) only sets `REJECTED`. (3) Course restore writes no audit entry although W2-03 requires one (`CourseServiceImpl.restoreCourse`). (4) Flagging a post/thread or reporting a conversation files a new `PENDING` flag on every call (not idempotent). (5) Reporting a conversation with no messages stores a `MESSAGE` flag whose `contentId` is the conversation id (`MessagingServiceImpl.reportConversation`). (6) The reorder endpoints return raw `Module`/`CourseContent` entities instead of DTOs (staff-only).
+- **Demo seed has no `course_content` (found by W8-09).** `DemoDataSeeder` creates legacy `lectures` only (course 1: 4, course 2: 3; 0 modules, 0 content), although `CourseContent` is canonical (A-05). On a fresh demo the player, media descriptor, transcripts, preview and outline have nothing real to show, and k6 could not measure the media-descriptor p95. Owner: H-01 (deterministic seed).
+- **Frontend dev tooling advisories (W8-09).** `npm audit` (all deps) still reports advisories in build/dev-server tooling (e.g. `tar`, `proxy-addr`, `body-parser`, `fast-uri`); none is in the shipped bundle (`npm audit --omit=dev`: 0). For H-02.
 - **Spring Framework 6.2 advisories remain (W8-18).** GHSA-j9f9-w8pj-32f8 (SSE rendering) and GHSA-pc63-qcmh-9cmg (`XsltView`) affect spring-webmvc 6.2.19, the last open-source 6.2; fixed only in 7.0.9+ (Spring Boot 4). Neither service uses `SseEmitter`/`ResponseBodyEmitter`/`XsltView` (grep 2026-11-30). A Boot 4 migration is a separate story; until then any new SSE/XSLT use must be refused in review.
 - **Left for H-02 by W8-17.** The YouTube OAuth callback still simulates Google's token exchange (`YouTubePublishServiceImpl.handleCallback` stores a random `rt_…` token and channel); the payments service checks the token signature and expiry but not issuer/audience (`JwtService`).
 - **CI gate is not enforced remotely yet.** `.github/workflows/ci.yml` runs backend, payments, frontend, Playwright smoke and visual checks and exposes a `CI gate`; the `Visual baseline` job should go green with the 2026-11-02 re-capture; it ran green on GitHub for the first time on 2026-10-26 (`40344867992`). A repository admin must still require that check in branch protection. Business-rule coverage is still thin (W1 onward).
