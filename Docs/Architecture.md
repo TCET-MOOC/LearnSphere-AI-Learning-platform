@@ -40,7 +40,7 @@ LearnSphere follows a modern decoupled web application architecture combining an
 1. **Frontend (`learnSphere/frontend/learnsphere/`)**:
    - Angular 21.2 standalone components, Lucide icons, responsive SCSS design tokens, and tabular numeric typography.
 2. **Main Backend (`learnsphere-backend/`, Port 8080)**:
-   - Spring Boot 3.3.5, Spring Security with stateless JWT, Spring Data JPA, and WebSocket STOMP.
+   - Spring Boot 3.5.16 (W8-18, `PLAN.md` A-30), Spring Security with stateless JWT, Spring Data JPA, and WebSocket STOMP.
 3. **Payments Microservice (`learnsphere-payments-service/`, Port 8081)**:
    - Dedicated Spring Boot service managing checkout transactions, 70% faculty / 30% platform split logic, and pending teacher disbursement records.
 4. **AI & Intelligence Tier**:

@@ -15,7 +15,7 @@ graph TD
     Browser["🌐 Browser\n(Angular 21.2)"]
 
     subgraph Services
-        Backend["⚙️ Main Backend\nSpring Boot 3.3.5\nPort :8080"]
+        Backend["⚙️ Main Backend\nSpring Boot 3.5.16\nPort :8080"]
         Payments["💳 Payments Microservice\nSpring Boot\nPort :8081"]
         NvidiaAI["🤖 NVIDIA NIM API\n(External LLM)"]
         Razorpay["💰 Razorpay\n(External Payment)"]
@@ -94,7 +94,7 @@ Three distinct portal views are guarded by `RoleGuard`:
 
 ---
 
-## 3. Backend Architecture (Spring Boot 3.3.5)
+## 3. Backend Architecture (Spring Boot 3.5.16)
 
 ### 3.1 Layered Package Structure
 
@@ -398,7 +398,7 @@ sequenceDiagram
 | Frontend Framework | Angular (Standalone Components) | 19+ |
 | Frontend Language | TypeScript | Latest |
 | Frontend Styling | SCSS (Glassmorphic UI) | - |
-| Backend Framework | Spring Boot | 3.3.5 |
+| Backend Framework | Spring Boot | 3.5.16 |
 | Backend Language | Java | 17/21 |
 | ORM | Spring Data JPA + Hibernate | - |
 | Database | PostgreSQL | - |

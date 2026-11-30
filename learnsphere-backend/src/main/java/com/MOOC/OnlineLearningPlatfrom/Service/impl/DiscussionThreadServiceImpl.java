@@ -29,6 +29,9 @@ public class DiscussionThreadServiceImpl implements DiscussionThreadService {
     private final UserAccountRepository userAccountRepository;
     private final ModerationService moderationService;
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
     public DiscussionThreadServiceImpl(DiscussionThreadRepository threadRepository,
                                        PostRepository postRepository,
                                        CourseRepository courseRepository,
@@ -215,24 +218,24 @@ public class DiscussionThreadServiceImpl implements DiscussionThreadService {
             throw new BadRequestException("Only the post author or admin can delete this post");
         }
 
-        if (existing.getReplies() != null) {
-            for (Post reply : new java.util.ArrayList<>(existing.getReplies())) {
-                if (existing.getThread() != null && existing.getThread().getPosts() != null) {
-                    existing.getThread().getPosts().remove(reply);
-                }
-                postRepository.delete(reply);
-            }
-            existing.getReplies().clear();
-        }
-
-        if (existing.getThread() != null && existing.getThread().getPosts() != null) {
-            existing.getThread().getPosts().remove(existing);
-        }
-        if (existing.getParentPost() != null && existing.getParentPost().getReplies() != null) {
-            existing.getParentPost().getReplies().remove(existing);
-        }
-
-        postRepository.delete(existing);
+        // W8-18 (Hibernate 6.6, Boot 3.5): the post and its replies are removed with one explicit
+        // batch delete. Removing them through the two self-referencing cascades (thread.posts and
+        // post.replies, both orphanRemoval) made Hibernate 6.6 fail the flush with a
+        // TransientObjectException. One statement satisfies the parent_post_id FK at statement end;
+        // clearing the context drops the now-stale collections.
+        java.util.List<Long> ids = new java.util.ArrayList<>();
+        collectSubtreeIds(existing, ids);
         postRepository.flush();
+        postRepository.deleteAllByIdInBatch(ids);
+        entityManager.clear();
+    }
+
+    private static void collectSubtreeIds(Post post, java.util.List<Long> ids) {
+        ids.add(post.getPostId());
+        if (post.getReplies() != null) {
+            for (Post reply : post.getReplies()) {
+                collectSubtreeIds(reply, ids);
+            }
+        }
     }
 }

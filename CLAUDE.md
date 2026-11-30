@@ -1,6 +1,6 @@
 # LearnSphere AI
 
-College-first learning platform: Angular 21.2 SPA, Spring Boot 3.3.5 backend (Java 17), Razorpay payments microservice, PostgreSQL, NVIDIA NIM. It serves students, teachers and admins across courses, assessments, community, certificates and course commerce. The frozen contract is `Docs/source/spec.md`; the development plan is `Docs/PLAN.md`.
+College-first learning platform: Angular 21.2 SPA, Spring Boot 3.5.16 backend (Java 17; PLAN A-30), Razorpay payments microservice, PostgreSQL, NVIDIA NIM. It serves students, teachers and admins across courses, assessments, community, certificates and course commerce. The frozen contract is `Docs/source/spec.md`; the development plan is `Docs/PLAN.md`.
 
 - **Start every session by reading [`TRACKER.md`](TRACKER.md).** It holds status, next steps and deviations. Update it before you finish.
 - The plan: [`Docs/PLAN.md`](Docs/PLAN.md) (assumptions A-01…A-27 in §3). Backlog: [`Docs/plan/waves.md`](Docs/plan/waves.md). Endpoints: [`Docs/plan/api-catalogue.md`](Docs/plan/api-catalogue.md). Data: [`Docs/plan/schema-usage.md`](Docs/plan/schema-usage.md). Audit overlay: [`audit.md`](audit.md) → `AUD-01…AUD-16` in `PLAN.md` §11.

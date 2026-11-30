@@ -2,7 +2,7 @@
 
 ## Overview
 
-The backend comprises two decoupled **Java Spring Boot 3.3.5** services serving REST APIs and WebSockets to the Angular client.
+The backend comprises two decoupled **Java Spring Boot 3.5.16** services serving REST APIs and WebSockets to the Angular client.
 
 ---
 
@@ -30,7 +30,7 @@ The backend comprises two decoupled **Java Spring Boot 3.3.5** services serving 
 ## Tech Stack
 
 - **Language & Runtime**: Java 17 / 21
-- **Framework**: Spring Boot 3.3.5
+- **Framework**: Spring Boot 3.5.16 (upgraded from 3.3.5 in W8-18; `PLAN.md` A-30)
 - **ORM / Persistence**: Spring Data JPA / Hibernate 6.5
 - **Database**: PostgreSQL
 - **Security**: Spring Security + JJWT (0.11.5)

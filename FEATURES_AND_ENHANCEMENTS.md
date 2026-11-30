@@ -14,7 +14,7 @@
 This document provides a comprehensive technical catalogue of the core features, architectural overhauls, security hardening, and UI/UX enhancements implemented by **Vishank Singh** across the LearnSphere AI platform.
 
 Contributions span across the entire technology stack:
-- **Backend Architecture**: Spring Boot 3.3.5 (Java 17/21), Spring Security, Spring Data JPA, Hibernate, PostgreSQL 16, Flyway, Caffeine Cache, and Testcontainers.
+- **Backend Architecture**: Spring Boot 3.5.16 (Java 17/21), Spring Security, Spring Data JPA, Hibernate, PostgreSQL 16, Flyway, Caffeine Cache, and Testcontainers.
 - **Microservices & Integrations**: Standalone Razorpay payments microservice, YouTube Data API v3, Google OAuth 2.0 channel publisher, NVIDIA NIM LLM AI integration, and STOMP over WebSocket.
 - **Frontend Web Application**: Angular 19+ (Standalone Components, RxJS, Lucide icons, custom glassmorphic styling, unified Design System tokens, and Vitest/Playwright harnesses).
 - **Security & Reliability**: In-memory token management, IDOR defense via unified `OwnershipService`, atomic refresh token rotation, RFC 9457 problem+json compliance, and strict Flyway database versioning.

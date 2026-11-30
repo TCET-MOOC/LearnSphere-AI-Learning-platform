@@ -267,6 +267,35 @@ public class ReplyNestingAndValidationTests extends PostgresIntegrationTest {
     }
 
     @Test
+    @DisplayName("W8-18: deleting one reply removes only that reply; the parent and its sibling stay")
+    public void testDeleteReplyKeepsParentAndSibling() throws Exception {
+        Long rootPostId = createPost(student, "Parent stays", null);
+        Long doomedReplyId = createPost(teacher, "Reply to delete", rootPostId);
+        Long siblingReplyId = createPost(student, "Sibling stays", rootPostId);
+
+        mockMvc.perform(delete("/api/posts/" + doomedReplyId).with(auth(teacher)))
+                .andExpect(status().isNoContent());
+        entityManager.clear();
+
+        assertThat(postRepository.findById(doomedReplyId)).isEmpty();
+        assertThat(postRepository.findById(rootPostId)).isPresent();
+        assertThat(postRepository.findById(siblingReplyId)).isPresent();
+    }
+
+    private Long createPost(UserAccount author, String body, Long parentPostId) throws Exception {
+        Map<String, Object> request = new java.util.HashMap<>();
+        request.put("body", body);
+        if (parentPostId != null) request.put("parentPostId", parentPostId);
+        MvcResult res = mockMvc.perform(post("/api/threads/" + threadA.getThreadId() + "/posts")
+                        .with(auth(author))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andReturn();
+        return objectMapper.readTree(res.getResponse().getContentAsString()).get("postId").asLong();
+    }
+
+    @Test
     @DisplayName("Scenario 6: Ordering — posts and replies ordered by createdAt ASC")
     public void testPostsAndRepliesOrdering() throws Exception {
         Post p1 = new Post();
