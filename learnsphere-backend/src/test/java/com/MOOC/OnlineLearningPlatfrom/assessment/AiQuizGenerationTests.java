@@ -1,9 +1,15 @@
 package com.MOOC.OnlineLearningPlatfrom.assessment;
 
+import com.MOOC.OnlineLearningPlatfrom.Entity.ContentTranscript;
 import com.MOOC.OnlineLearningPlatfrom.Entity.Course;
+import com.MOOC.OnlineLearningPlatfrom.Entity.CourseContent;
+import com.MOOC.OnlineLearningPlatfrom.Entity.Module;
 import com.MOOC.OnlineLearningPlatfrom.Entity.Question;
 import com.MOOC.OnlineLearningPlatfrom.Entity.UserAccount;
+import com.MOOC.OnlineLearningPlatfrom.Repository.ContentTranscriptRepository;
+import com.MOOC.OnlineLearningPlatfrom.Repository.CourseContentRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.CourseRepository;
+import com.MOOC.OnlineLearningPlatfrom.Repository.ModuleRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.QuestionRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.TestRepository;
 import com.MOOC.OnlineLearningPlatfrom.Repository.UserAccountRepository;
@@ -28,6 +34,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -68,6 +75,9 @@ class AiQuizGenerationTests extends PostgresIntegrationTest {
     @Autowired private CourseRepository courseRepository;
     @Autowired private TestRepository testRepository;
     @Autowired private QuestionRepository questionRepository;
+    @Autowired private ModuleRepository moduleRepository;
+    @Autowired private CourseContentRepository courseContentRepository;
+    @Autowired private ContentTranscriptRepository transcriptRepository;
 
     @MockBean private NvidiaNimService nim;
 
@@ -291,5 +301,75 @@ class AiQuizGenerationTests extends PostgresIntegrationTest {
                 .andExpect(status().isOk());
 
         assertThat(output.getOut()).contains("AI quiz generation").doesNotContain(SECRET);
+    }
+
+    // --- W8-16: generate from a lesson's stored transcript by contentId ---
+
+    /** A lesson in the fixture course (owned by teacher@), optionally with a stored transcript. */
+    private CourseContent lessonWithTranscript(String text) {
+        Module module = new Module();
+        module.setCourse(ownTest.getCourse());
+        module.setTitle("Week 1");
+        module.setPosition(1);
+        module = moduleRepository.save(module);
+        CourseContent lesson = new CourseContent();
+        lesson.setModule(module);
+        lesson.setContentType("VIDEO");
+        lesson.setTitle("Dijkstra");
+        lesson.setPosition(1);
+        lesson = courseContentRepository.save(lesson);
+        if (text != null) {
+            ContentTranscript row = new ContentTranscript();
+            row.setContentId(lesson.getContentId());
+            row.setTranscriptText(text);
+            row.setUpdatedAt(LocalDateTime.now());
+            transcriptRepository.save(row);
+        }
+        return lesson;
+    }
+
+    private Map<String, Object> byContent(Long contentId, Integer count) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("contentId", contentId);
+        if (count != null) body.put("count", count);
+        return body;
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void courseStaffGenerateFromTheStoredTranscriptByContentId() throws Exception {
+        CourseContent lesson = lessonWithTranscript("Stored notes: Dijkstra relaxes edges with a heap.");
+        modelReturns("[" + item("Which structure backs Dijkstra?", List.of("Heap", "Stack"), 0) + "]");
+
+        mockMvc.perform(request(byContent(lesson.getContentId(), 1)).with(as("teacher@learnsphere.com")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions", hasSize(1)));
+
+        ArgumentCaptor<List<Map<String, String>>> messages = ArgumentCaptor.forClass(List.class);
+        verify(nim).callChatCompletion(messages.capture(), anyDouble(), anyInt());
+        assertThat(messages.getValue().toString()).contains("Dijkstra relaxes edges with a heap.");
+    }
+
+    @Test
+    void aForeignTeachersContentIdIs404BeforeAnyModelCall() throws Exception {
+        CourseContent lesson = lessonWithTranscript("Someone else's lecture.");
+        mockMvc.perform(request(byContent(lesson.getContentId(), 3)).with(as("pending@learnsphere.com")))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(request(byContent(999_999_999L, 3)).with(as("teacher@learnsphere.com")))
+                .andExpect(status().isNotFound());
+        verify(nim, never()).callChatCompletion(anyList(), anyDouble(), anyInt());
+    }
+
+    @Test
+    void contentIdWithTextOrWithoutAStoredTranscriptIs400() throws Exception {
+        CourseContent bare = lessonWithTranscript(null);
+        mockMvc.perform(request(byContent(bare.getContentId(), 3)).with(as("teacher@learnsphere.com")))
+                .andExpect(status().isBadRequest());
+
+        Map<String, Object> both = byContent(lessonWithTranscript("Stored").getContentId(), 3);
+        both.put("transcript", "Pasted text too");
+        mockMvc.perform(request(both).with(as("teacher@learnsphere.com")))
+                .andExpect(status().isBadRequest());
+        verify(nim, never()).callChatCompletion(anyList(), anyDouble(), anyInt());
     }
 }

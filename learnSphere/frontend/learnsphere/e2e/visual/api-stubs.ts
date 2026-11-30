@@ -148,7 +148,7 @@ export const COURSES = [
   },
 ];
 
-const LECTURES = [
+export const LECTURES = [
   {
     id: 1,
     courseId: 1,
@@ -1031,6 +1031,19 @@ function resolveFixture(path: string): unknown {
         { id: 2, title: 'Design Systems in Practice', subtitle: null, thumbnail: null, level: null, price: 0, department: 'Design' },
       ],
     };
+  }
+  // W8-16: the teacher's stored transcript (W8-04). Lesson 1 has one; the others do not yet.
+  if (/^\/contents\/\d+\/transcript$/.test(path)) {
+    const contentId = Number(path.split('/')[2]);
+    return contentId === 1
+      ? { contentId, available: true, updatedAt: '2026-10-20T09:00:00Z', transcript: [
+          '[00:00] Welcome. This lesson is about what machine learning actually solves.',
+          '[00:42] A model learns a mapping from inputs to outputs using examples.',
+          '[01:30] Supervised learning needs labelled data; unsupervised learning finds structure without labels.',
+          '[02:55] We measure success on data the model has not seen during training.',
+          '[04:10] Next we will set up a first regression problem end to end.',
+        ].join('\n') }
+      : { contentId, available: false, transcript: null, updatedAt: null };
   }
   if (/^\/contents\/101\/playback$/.test(path)) {
     return { contentId: 101, title: 'What machine learning is (and is not)', contentType: 'VIDEO', sourceType: 'YOUTUBE',

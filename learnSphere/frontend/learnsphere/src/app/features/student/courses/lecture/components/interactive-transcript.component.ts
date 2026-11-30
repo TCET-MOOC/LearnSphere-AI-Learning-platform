@@ -32,6 +32,14 @@ import {
 import { ApiService } from '@core/services/api.service';
 import { TRANSCRIPT_AI } from '@core/content/transcript-ai.content';
 
+/** `GET /contents/{id}/transcript` (W8-04). */
+interface StoredTranscriptResponse {
+  contentId: number;
+  available: boolean;
+  transcript: string | null;
+  updatedAt: string | null;
+}
+
 /** `POST /ai/summarize-transcript` response (W8-02). */
 interface TranscriptSummaryResponse {
   available: boolean;
@@ -42,7 +50,8 @@ interface TranscriptSummaryResponse {
 
 export interface TranscriptLine {
   id: number;
-  time: number;
+  /** Seconds from a leading `[mm:ss]` in the teacher's text; null when the line has none (W8-16). */
+  time: number | null;
   formattedTime: string;
   speaker: string;
   text: string;
@@ -65,6 +74,8 @@ export interface LanguageOption {
 })
 export class InteractiveTranscriptComponent implements OnChanges {
   @Input() lectureId!: number;
+  /** W8-16: the lesson's CourseContent id; its stored transcript is shown and summarized. */
+  @Input() contentId: number | null | undefined = null;
   @Input() currentTime = 0;
   @Input() duration = 0;
   @Input() videoTitle = '';
@@ -87,6 +98,12 @@ export class InteractiveTranscriptComponent implements OnChanges {
   /** W8-02: the server said AI is unavailable (or the request failed); nothing is invented. */
   aiUnavailable = false;
   readonly aiUnavailableText = TRANSCRIPT_AI.unavailable;
+  readonly noTranscriptText = TRANSCRIPT_AI.noTranscript;
+  readonly loadingText = TRANSCRIPT_AI.loading;
+  readonly summaryLanguageTitle = TRANSCRIPT_AI.summaryLanguageTitle;
+  readonly searchPlaceholder = TRANSCRIPT_AI.searchPlaceholder;
+  /** W8-16: loading → ready (teacher text) or empty (none stored, or it could not be read). */
+  transcriptState: 'loading' | 'ready' | 'empty' = 'empty';
 
   availableLanguages: LanguageOption[] = [
     { code: 'en', label: 'English', nativeLabel: 'English (US)' },
@@ -118,8 +135,8 @@ export class InteractiveTranscriptComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['lectureId'] || (changes['videoTitle'] && this.transcriptLines.length === 0)) {
-      this.generateTranscript();
+    if (changes['contentId']) {
+      this.loadTranscript();
     }
     if (changes['currentTime']) {
       this.updateActiveLine();
@@ -129,7 +146,7 @@ export class InteractiveTranscriptComponent implements OnChanges {
   setLanguage(lang: SupportedLanguage): void {
     this.selectedLanguage = lang;
     this.showLanguageMenu = false;
-    this.generateTranscript();
+    // W8-16: the language picks the AI summary's language; the transcript is the teacher's text.
     this.languageChange.emit(lang);
     this.cdr.markForCheck();
   }
@@ -139,117 +156,41 @@ export class InteractiveTranscriptComponent implements OnChanges {
     return found ? found.label : 'English';
   }
 
-  private generateTranscript(): void {
-    const title = this.videoTitle || 'Machine Learning Foundations';
-
-    switch (this.selectedLanguage) {
-      case 'hinglish':
-        this.transcriptLines = [
-          { id: 1, time: 0, formattedTime: '00:00', speaker: 'Instructor', text: `Welcome students! Aaj ke lecture mein hum ${title} ke core mathematical foundations aur algorithms detail mein explore karenge.` },
-          { id: 2, time: 14, formattedTime: '00:14', speaker: 'Instructor', text: 'Machine Learning algorithms training dataset se directly functional mappings f: X -> Y seekhte hain.' },
-          { id: 3, time: 35, formattedTime: '00:35', speaker: 'Instructor', text: 'Supervised learning ke andar hamara main goal hota hai empirical risk L(theta) ko minimize karna.' },
-          { id: 4, time: 65, formattedTime: '01:05', speaker: 'Instructor', text: 'Gradient descent algorithm iterative manner mein parameters ko update karta hai: theta = theta - alpha * grad_theta(L(theta)).' },
-          { id: 5, time: 105, formattedTime: '01:45', speaker: 'Instructor', text: 'Ab dhyan se Scaled Dot-Product Attention equation dekhiye: Attention(Q,K,V) = softmax((Q * K^T) / sqrt(d_k)) * V.' },
-          { id: 6, time: 145, formattedTime: '02:25', speaker: 'Instructor', text: 'Query, Key aur Value matrices model ko allow karte hain dynamic contextual attention weights calculate karne ke liye.' },
-          { id: 7, time: 190, formattedTime: '03:10', speaker: 'Instructor', text: 'Backpropagation step mein Jacobian matrices aur chain rule ke through loss gradients ko reverse direction mein propagate karte hain.' },
-          { id: 8, time: 240, formattedTime: '04:00', speaker: 'Instructor', text: 'L2 regularization lambda * ||theta||^2 term add karke model ko high-variance overfitting se protect karta hai.' },
-          { id: 9, time: 300, formattedTime: '05:00', speaker: 'Instructor', text: 'Validation phase mein precision, recall, F1 score aur ROC-AUC metrics compute karke generalization evaluate karte hain.' },
-          { id: 10, time: 360, formattedTime: '06:00', speaker: 'Instructor', text: 'Next session mein hum is entire architecture ko PyTorch custom autograd tensors ke through step-by-step code karenge.' }
-        ];
-        break;
-
-      case 'hi':
-        this.transcriptLines = [
-          { id: 1, time: 0, formattedTime: '00:00', speaker: 'Instructor', text: `${title} में आपका स्वागत है। आज हम इसके मूलभूत गणितीय सिद्धांतों और एल्गोरिदम का अध्ययन करेंगे।` },
-          { id: 2, time: 14, formattedTime: '00:14', speaker: 'Instructor', text: 'मशीन लर्निंग प्रणालियाँ प्रशिक्षण डेटासेट से सीधे गणितीय प्रतिचित्रण f: X -> Y सीखती हैं।' },
-          { id: 3, time: 35, formattedTime: '00:35', speaker: 'Instructor', text: 'पर्यवेक्षित शिक्षण (Supervised Learning) में मुख्य उद्देश्य अनुभवजन्य जोखिम L(theta) को न्यूनतम करना है।' },
-          { id: 4, time: 65, formattedTime: '01:05', speaker: 'Instructor', text: 'ग्रेडिएंट डिसेंट पुनरावृत्त रूप से मापदंडों को अद्यतन करता है: theta = theta - alpha * grad_theta(L(theta)).' },
-          { id: 5, time: 105, formattedTime: '01:45', speaker: 'Instructor', text: 'अटेंशन मैकेनिज्म समीकरण: Attention(Q,K,V) = softmax((Q * K^T) / sqrt(d_k)) * V.' },
-          { id: 6, time: 145, formattedTime: '02:25', speaker: 'Instructor', text: 'क्वेरी, की और वैल्यू मैट्रिसेस मॉडल को प्रासंगिक भार गतिशील रूप से आवंटित करने की अनुमति देते हैं।' },
-          { id: 7, time: 190, formattedTime: '03:10', speaker: 'Instructor', text: 'बैकप्रॉपैगेशन चरण में जैकोबियन मैट्रिसेस और चेन नियम के माध्यम से ग्रेडिएंट्स को विपरीत दिशा में भेजा जाता है।' },
-          { id: 8, time: 240, formattedTime: '04:00', speaker: 'Instructor', text: 'L2 नियमितीकरण (Regularization) ओवरफिटिंग को रोकने के लिए पेनल्टी पद जोड़ता है।' },
-          { id: 9, time: 300, formattedTime: '05:00', speaker: 'Instructor', text: 'हम सटीकता (Precision), रिकॉल और F1 स्कोर मेट्रिक्स का उपयोग करके मॉडल का सत्यापन करते हैं।' },
-          { id: 10, time: 360, formattedTime: '06:00', speaker: 'Instructor', text: 'अगले व्याख्यान में हम PyTorch का उपयोग करके इस संपूर्ण मॉडल को शुरू से कोड करेंगे।' }
-        ];
-        break;
-
-      case 'mr':
-        this.transcriptLines = [
-          { id: 1, time: 0, formattedTime: '00:00', speaker: 'Instructor', text: `${title} मध्ये आपले स्वागत आहे. आज आपण मूलभूत गणितीय संकल्पना आणि अल्गोरिदम शिकणार आहोत.` },
-          { id: 2, time: 14, formattedTime: '00:14', speaker: 'Instructor', text: 'मशीन लर्निंग अल्गोरिदम थेट प्रशिक्षण डेटामधून मॅपिंग f: X -> Y शिकतात.' },
-          { id: 3, time: 35, formattedTime: '00:35', speaker: 'Instructor', text: 'सुपरव्हाइज्ड लर्निंगमध्ये आपले उद्दिष्ट एरर L(theta) कमी करणे हे असते.' },
-          { id: 4, time: 65, formattedTime: '01:05', speaker: 'Instructor', text: 'ग्रेडियंट डिझेंट पॅरामीटर्स अपडेट करतो: theta = theta - alpha * grad_theta(L(theta)).' },
-          { id: 5, time: 105, formattedTime: '01:45', speaker: 'Instructor', text: 'अटेंशन मॅकेनिझम समीकरण: Attention(Q,K,V) = softmax((Q * K^T) / sqrt(d_k)) * V.' },
-          { id: 6, time: 145, formattedTime: '02:25', speaker: 'Instructor', text: 'क्वेरी, की आणि व्हॅल्यू मॅट्रिक्स संदर्भ भार गतिमानपणे मोजतात.' },
-          { id: 7, time: 190, formattedTime: '03:10', speaker: 'Instructor', text: 'बॅकप्रॉपॅगेशन प्रक्रियेत साखळी नियमाचा वापर करून ग्रेडियंट्स मागे पाठवले जातात.' },
-          { id: 8, time: 240, formattedTime: '04:00', speaker: 'Instructor', text: 'रेग्युलरायझेशन ओव्हरफिटिंग टाळण्यासाठी महत्त्वपूर्ण भूमिका बजावते.' },
-          { id: 9, time: 300, formattedTime: '05:00', speaker: 'Instructor', text: 'मॉडेल अचूकता मोजण्यासाठी प्रिसिजन आणि F1 स्कोअरचा वापर केला जातो.' },
-          { id: 10, time: 360, formattedTime: '06:00', speaker: 'Instructor', text: 'पुढील सत्रात आपण PyTorch वापरून हे सर्व कोड करणार आहोत.' }
-        ];
-        break;
-
-      case 'es':
-        this.transcriptLines = [
-          { id: 1, time: 0, formattedTime: '00:00', speaker: 'Instructor', text: `Bienvenidos a ${title}. Hoy cubriremos la arquitectura matemática fundamental.` },
-          { id: 2, time: 14, formattedTime: '00:14', speaker: 'Instructor', text: 'Los sistemas de aprendizaje automático aprenden funciones de mapeo f: X -> Y directamente de los datos.' },
-          { id: 3, time: 35, formattedTime: '00:35', speaker: 'Instructor', text: 'En el aprendizaje supervisado, minimizamos el riesgo empírico L(theta).' },
-          { id: 4, time: 65, formattedTime: '01:05', speaker: 'Instructor', text: 'El descenso de gradiente actualiza los parámetros: theta = theta - alpha * grad_theta(L(theta)).' },
-          { id: 5, time: 105, formattedTime: '01:45', speaker: 'Instructor', text: 'Mecanismo de atención: Attention(Q,K,V) = softmax((Q * K^T) / sqrt(d_k)) * V.' },
-          { id: 6, time: 145, formattedTime: '02:25', speaker: 'Instructor', text: 'Las matrices Query, Key y Value permiten calcular pesos contextuales dinámicos.' },
-          { id: 7, time: 190, formattedTime: '03:10', speaker: 'Instructor', text: 'En la retropropagación propagamos gradientes usando la regla de la cadena.' },
-          { id: 8, time: 240, formattedTime: '04:00', speaker: 'Instructor', text: 'La regularización L2 añade un término de penalización para evitar el sobreajuste.' },
-          { id: 9, time: 300, formattedTime: '05:00', speaker: 'Instructor', text: 'Validamos el modelo con precisión, recall y puntuaciones F1.' },
-          { id: 10, time: 360, formattedTime: '06:00', speaker: 'Instructor', text: 'En la próxima sesión implementaremos esta arquitectura con PyTorch.' }
-        ];
-        break;
-
-      case 'fr':
-        this.transcriptLines = [
-          { id: 1, time: 0, formattedTime: '00:00', speaker: 'Instructor', text: `Bienvenue à ${title}. Aujourd'hui, nous explorerons les fondements mathématiques.` },
-          { id: 2, time: 14, formattedTime: '00:14', speaker: 'Instructor', text: 'Les algorithmes d\'apprentissage automatique apprennent des fonctions f: X -> Y.' },
-          { id: 3, time: 35, formattedTime: '00:35', speaker: 'Instructor', text: 'En apprentissage supervisé, l\'objectif est de minimiser la fonction de perte empirique.' },
-          { id: 4, time: 65, formattedTime: '01:05', speaker: 'Instructor', text: 'La descente de gradient met à jour les paramètres: theta = theta - alpha * grad_theta(L(theta)).' },
-          { id: 5, time: 105, formattedTime: '01:45', speaker: 'Instructor', text: 'Mécanisme d\'attention: Attention(Q,K,V) = softmax((Q * K^T) / sqrt(d_k)) * V.' },
-          { id: 6, time: 145, formattedTime: '02:25', speaker: 'Instructor', text: 'Les matrices Query, Key et Value calculent des poids d\'attention dynamiques.' },
-          { id: 7, time: 190, formattedTime: '03:10', speaker: 'Instructor', text: 'La rétropropagation utilise la règle de dérivation en chaîne pour propager les gradients.' },
-          { id: 8, time: 240, formattedTime: '04:00', speaker: 'Instructor', text: 'La régularisation L2 prévient le surapprentissage.' },
-          { id: 9, time: 300, formattedTime: '05:00', speaker: 'Instructor', text: 'Nous évaluons les performances avec la précision et le score F1.' },
-          { id: 10, time: 360, formattedTime: '06:00', speaker: 'Instructor', text: 'Dans le prochain cours, nous coderons cette architecture avec PyTorch.' }
-        ];
-        break;
-
-      case 'de':
-        this.transcriptLines = [
-          { id: 1, time: 0, formattedTime: '00:00', speaker: 'Instructor', text: `Willkommen zu ${title}. Heute analysieren wir die mathematischen Grundlagen.` },
-          { id: 2, time: 14, formattedTime: '00:14', speaker: 'Instructor', text: 'Maschinelles Lernen lernt mathematische Abbildungen f: X -> Y direkt aus Daten.' },
-          { id: 3, time: 35, formattedTime: '00:35', speaker: 'Instructor', text: 'Beim überwachten Lernen minimieren wir das empirische Risiko L(theta).' },
-          { id: 4, time: 65, formattedTime: '01:05', speaker: 'Instructor', text: 'Gradientenabstieg aktualisiert Parameter: theta = theta - alpha * grad_theta(L(theta)).' },
-          { id: 5, time: 105, formattedTime: '01:45', speaker: 'Instructor', text: 'Attention-Mechanismus: Attention(Q,K,V) = softmax((Q * K^T) / sqrt(d_k)) * V.' },
-          { id: 6, time: 145, formattedTime: '02:25', speaker: 'Instructor', text: 'Query-, Key- und Value-Matrizen gewichten kontextuelle Relevanzen dynamisch.' },
-          { id: 7, time: 190, formattedTime: '03:10', speaker: 'Instructor', text: 'Backpropagation nutzt die Kettenregel zur Gradientenberechnung.' },
-          { id: 8, time: 240, formattedTime: '04:00', speaker: 'Instructor', text: 'L2-Regularisierung verhindert Überanpassung (Overfitting).' },
-          { id: 9, time: 300, formattedTime: '05:00', speaker: 'Instructor', text: 'Evaluierung erfolgt über Precision, Recall und F1-Score.' },
-          { id: 10, time: 360, formattedTime: '06:00', speaker: 'Instructor', text: 'In der nächsten Lektion implementieren wir dies mit PyTorch.' }
-        ];
-        break;
-
-      case 'en':
-      default:
-        this.transcriptLines = [
-          { id: 1, time: 0, formattedTime: '00:00', speaker: 'Instructor', text: `Welcome to ${title}. Today we'll cover the core mathematical architecture and algorithms.` },
-          { id: 2, time: 14, formattedTime: '00:14', speaker: 'Instructor', text: 'Machine Learning systems fundamentally learn functional mappings f: X -> Y directly from empirical training datasets.' },
-          { id: 3, time: 35, formattedTime: '00:35', speaker: 'Instructor', text: 'In supervised learning, our objective is to minimize empirical risk: L(theta) = 1/N * sum(loss(f(x_i; theta), y_i)).' },
-          { id: 4, time: 65, formattedTime: '01:05', speaker: 'Instructor', text: 'Gradient descent iteratively updates parameter vectors via theta := theta - alpha * grad_theta(L(theta)).' },
-          { id: 5, time: 105, formattedTime: '01:45', speaker: 'Instructor', text: 'Let us consider the Attention Mechanism equation: Attention(Q,K,V) = softmax((Q * K^T) / sqrt(d_k)) * V.' },
-          { id: 6, time: 145, formattedTime: '02:25', speaker: 'Instructor', text: 'Query, Key, and Value matrices allow the network to dynamically assign contextual relevance weights across token sequences.' },
-          { id: 7, time: 190, formattedTime: '03:10', speaker: 'Instructor', text: 'To implement backpropagation, we compute Jacobian matrices and propagate loss gradients backwards via the chain rule.' },
-          { id: 8, time: 240, formattedTime: '04:00', speaker: 'Instructor', text: 'Regularization techniques like L2 weight decay add lambda * ||theta||^2 penalty terms to avoid high-variance overfitting.' },
-          { id: 9, time: 300, formattedTime: '05:00', speaker: 'Instructor', text: 'Next, we validate our model on held-out test splits using precision, recall, F1 score, and ROC-AUC metrics.' },
-          { id: 10, time: 360, formattedTime: '06:00', speaker: 'Instructor', text: 'In the next lecture, we will implement this architecture from scratch using PyTorch and custom autograd functions.' }
-        ];
-        break;
+  /** W8-16: the teacher's stored transcript (`GET /contents/{id}/transcript`); nothing is built in. */
+  private loadTranscript(): void {
+    this.transcriptLines = [];
+    this.activeLineId = null;
+    if (!this.contentId) {
+      this.transcriptState = 'empty';
+      this.cdr.markForCheck();
+      return;
     }
-    this.cdr.markForCheck();
+    this.transcriptState = 'loading';
+    const requested = this.contentId;
+    this.apiService.get<StoredTranscriptResponse>(`/contents/${requested}/transcript`).subscribe({
+      next: (res) => {
+        if (requested !== this.contentId) return;
+        this.transcriptLines = res?.available && res.transcript ? InteractiveTranscriptComponent.toLines(res.transcript) : [];
+        this.transcriptState = this.transcriptLines.length > 0 ? 'ready' : 'empty';
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (requested !== this.contentId) return;
+        this.transcriptState = 'empty';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** One line per non-blank line of text; a leading `[mm:ss]` / `[h:mm:ss]` becomes the seek time. */
+  static toLines(text: string): TranscriptLine[] {
+    const stamp = /^\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\]\s*(.*)$/;
+    return text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((raw, i) => {
+      const m = raw.match(stamp);
+      if (!m) return { id: i + 1, time: null, formattedTime: '', speaker: '', text: raw };
+      const seconds = Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+      return { id: i + 1, time: seconds, formattedTime: m[1] ? `${m[1]}:${m[2].padStart(2, '0')}:${m[3]}` : `${m[2].padStart(2, '0')}:${m[3]}`, speaker: '', text: m[4] };
+    });
   }
 
   get filteredLines(): TranscriptLine[] {
@@ -263,10 +204,11 @@ export class InteractiveTranscriptComponent implements OnChanges {
   private updateActiveLine(): void {
     if (this.transcriptLines.length === 0) return;
     
+    const timed = this.transcriptLines.filter((l): l is TranscriptLine & { time: number } => l.time !== null);
     let active: TranscriptLine | null = null;
-    for (let i = 0; i < this.transcriptLines.length; i++) {
-      const line = this.transcriptLines[i];
-      const nextLine = this.transcriptLines[i + 1];
+    for (let i = 0; i < timed.length; i++) {
+      const line = timed[i];
+      const nextLine = timed[i + 1];
       if (this.currentTime >= line.time && (!nextLine || this.currentTime < nextLine.time)) {
         active = line;
         break;
@@ -300,7 +242,8 @@ export class InteractiveTranscriptComponent implements OnChanges {
     }, 50);
   }
 
-  onLineClick(time: number): void {
+  onLineClick(time: number | null): void {
+    if (time === null) return; // W8-16: an untimed line is text only
     this.seekTo.emit(time);
   }
 
@@ -352,7 +295,6 @@ export class InteractiveTranscriptComponent implements OnChanges {
   private requestSummary(apply: (res: TranscriptSummaryResponse) => void): void {
     this.loadingAi = true;
     this.aiUnavailable = false;
-    const fullTranscript = this.transcriptLines.map(l => l.text).join(' ');
     const unavailable = () => {
       this.aiUnavailable = true;
       apply({ available: false, summaryParagraph: null, keyTakeaways: [], formulaAndCode: [] });
@@ -362,8 +304,14 @@ export class InteractiveTranscriptComponent implements OnChanges {
       this.cdr.markForCheck();
     };
 
+    if (!this.contentId) {
+      unavailable();
+      done();
+      return;
+    }
+    // W8-16: the server summarizes the lesson's stored transcript after the enrolment check.
     this.apiService.post<TranscriptSummaryResponse>('/ai/summarize-transcript', {
-      transcript: fullTranscript || this.videoTitle,
+      contentId: this.contentId,
       language: this.currentLanguageLabel
     }).subscribe({
       next: (res) => {
@@ -385,13 +333,14 @@ export class InteractiveTranscriptComponent implements OnChanges {
 
     if (format === 'vtt') {
       content = 'WEBVTT\n\n' + this.transcriptLines.map((l, idx) => {
-        const next = this.transcriptLines[idx + 1];
-        const endTime = next ? next.time : l.time + 10;
-        return `${idx + 1}\n00:${l.formattedTime}.000 --> 00:${this.formatSeconds(endTime)}.000\n${l.text}\n`;
+        const start = l.time ?? 0;
+        const next = this.transcriptLines.slice(idx + 1).find((n) => n.time !== null);
+        const endTime = next?.time ?? start + 10;
+        return `${idx + 1}\n00:${this.formatSeconds(start)}.000 --> 00:${this.formatSeconds(endTime)}.000\n${l.text}\n`;
       }).join('\n');
     } else {
       content = `--- ${this.videoTitle || 'Lecture'} Transcript (${this.currentLanguageLabel}) ---\n\n` + 
-        this.transcriptLines.map(l => `[${l.formattedTime}] ${l.speaker}: ${l.text}`).join('\n\n');
+        this.transcriptLines.map(l => (l.formattedTime ? `[${l.formattedTime}] ` : '') + l.text).join('\n\n');
     }
 
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });

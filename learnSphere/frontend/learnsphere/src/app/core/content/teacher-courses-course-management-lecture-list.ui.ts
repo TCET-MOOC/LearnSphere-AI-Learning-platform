@@ -49,4 +49,13 @@ export const TEACHER_COURSES_COURSE_MANAGEMENT_LECTURE_LIST_UI = {
   topicOrLectureTranscript: "Topic or Lecture Transcript",
   uploading: "Uploading…",
   videoUrlOrFile: "Video URL or File Upload",
+  // W8-16: per-lesson transcript editor (stored transcript, A-05).
+  transcript: "Transcript",
+  transcriptTitle: "Transcript:",
+  transcriptHint: "Learners see this in the player, and AI summaries and quizzes use it. Start a line with [mm:ss] to make it a seek point.",
+  transcriptLoading: "Loading transcript…",
+  saveTranscript: "Save transcript",
+  transcriptSaved: "Transcript saved.",
+  transcriptSaveFailed: "Could not save the transcript. Your text is still here — try again.",
+  useStoredTranscript: "Use this lesson's saved transcript",
 } as const;

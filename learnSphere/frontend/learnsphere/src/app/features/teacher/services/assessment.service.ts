@@ -97,4 +97,9 @@ export class TeacherAssessmentService {
   extractAiQuestions(transcript: string, count: number = 3): Observable<any> {
     return this.apiService.post<any>('/ai/extract-questions', { transcript, count });
   }
+
+  /** W8-16: questions from the lesson's stored transcript, read server-side (course staff only). */
+  extractAiQuestionsForContent(contentId: number, count: number = 3): Observable<any> {
+    return this.apiService.post<any>('/ai/extract-questions', { contentId, count });
+  }
 }

@@ -54,8 +54,16 @@ export class LectureListComponent implements OnChanges {
   loadingQuiz = false;
   existingQuiz: any = null;
 
+  // W8-16: per-lesson transcript editor (stored transcript, A-05).
+  transcriptLecture: Lecture | null = null;
+  transcriptText = '';
+  loadingTranscript = false;
+  savingTranscript = false;
+
   // AI Quiz Creator
   aiPrompt = '';
+  /** W8-16: generate from the lesson's stored transcript (by contentId) instead of pasted notes. */
+  useStoredTranscript = false;
   aiCount = 3;
   generatingAi = false;
   aiGeneratedQuestions: any[] = [];
@@ -205,6 +213,7 @@ export class LectureListComponent implements OnChanges {
     this.loadingQuiz = true;
     this.aiGeneratedQuestions = [];
     this.aiPrompt = lecture.title;
+    this.useStoredTranscript = !!lecture.contentId;
     this.manualQuizTitle = `Post-Video Quiz: ${lecture.title}`;
     this.manualQuestions = [
       { body: '', options: ['', '', '', ''], correctIndex: 0, explanation: '' }
@@ -224,6 +233,50 @@ export class LectureListComponent implements OnChanges {
     });
   }
 
+  // --- W8-16: transcript editor ---
+
+  openTranscript(lecture: Lecture): void {
+    if (!lecture.contentId) return;
+    this.transcriptLecture = lecture;
+    this.transcriptText = '';
+    this.loadingTranscript = true;
+    this.teacherService.getTranscript(lecture.contentId).subscribe({
+      next: (res) => {
+        this.transcriptText = res?.available && res.transcript ? res.transcript : '';
+        this.loadingTranscript = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loadingTranscript = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  closeTranscript(): void {
+    this.transcriptLecture = null;
+    this.transcriptText = '';
+  }
+
+  saveTranscript(): void {
+    const contentId = this.transcriptLecture?.contentId;
+    if (!contentId || !this.transcriptText.trim() || this.savingTranscript) return;
+    this.savingTranscript = true;
+    this.teacherService.saveTranscript(contentId, this.transcriptText).subscribe({
+      next: () => {
+        this.savingTranscript = false;
+        this.notificationService.success(this.ui.transcriptSaved);
+        this.closeTranscript();
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.savingTranscript = false;
+        this.notificationService.error(this.ui.transcriptSaveFailed);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
   closeQuizModal(): void {
     this.showQuizModal = false;
     this.quizLecture = null;
@@ -235,7 +288,11 @@ export class LectureListComponent implements OnChanges {
     if (!this.quizLecture) return;
     this.generatingAi = true;
 
-    this.teacherAssessmentService.extractAiQuestions(this.aiPrompt || this.quizLecture.title, this.aiCount).subscribe({
+    const contentId = this.useStoredTranscript ? this.quizLecture.contentId : undefined;
+    const request = contentId
+      ? this.teacherAssessmentService.extractAiQuestionsForContent(contentId, this.aiCount)
+      : this.teacherAssessmentService.extractAiQuestions(this.aiPrompt || this.quizLecture.title, this.aiCount);
+    request.subscribe({
       next: (res) => {
         this.aiGeneratedQuestions = res.questions || [];
         this.generatingAi = false;

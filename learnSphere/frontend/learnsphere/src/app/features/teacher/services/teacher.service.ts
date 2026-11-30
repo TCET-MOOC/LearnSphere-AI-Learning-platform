@@ -100,6 +100,16 @@ export class TeacherService {
     return this.apiService.delete<void>(`/teacher/lectures/${lectureId}`);
   }
 
+  /** W8-16: a lesson's stored transcript (course staff may read it; W8-04). */
+  getTranscript(contentId: number): Observable<StoredTranscript> {
+    return this.apiService.get<StoredTranscript>(`/contents/${contentId}/transcript`);
+  }
+
+  /** W8-16: replaces the lesson's transcript (course staff only; 1–100,000 characters). */
+  saveTranscript(contentId: number, transcript: string): Observable<StoredTranscript> {
+    return this.apiService.put<StoredTranscript>(`/teacher/contents/${contentId}/transcript`, { transcript });
+  }
+
   // --- Trending ---
 
   /** Top LIVE courses, ranked by enrolments in the last 30 days (W8-06). */
@@ -107,4 +117,12 @@ export class TeacherService {
     const options = limit ? { params: { limit } } : undefined;
     return this.apiService.get<TrendingCourse[]>('/courses/trending', options);
   }
+}
+
+/** `GET /contents/{id}/transcript` and `PUT /teacher/contents/{id}/transcript` (W8-04, W8-16). */
+export interface StoredTranscript {
+  contentId: number;
+  available: boolean;
+  transcript: string | null;
+  updatedAt: string | null;
 }

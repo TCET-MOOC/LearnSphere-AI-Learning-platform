@@ -382,6 +382,7 @@
             [currentTime]="playbackPosition"
             [duration]="videoDuration"
             [lectureId]="currentLecture.id"
+            [contentId]="currentLecture.contentId"
             [videoTitle]="currentLecture.title"
             (seekTo)="onTranscriptSeek($event)"
             (languageChange)="onLanguageChange($event)">

@@ -5,9 +5,9 @@
 
 | | |
 |---|---|
-| Last updated | 2026-11-30 (W8-15) |
-| Current phase | **Wave 8 in progress.** Phase 0 and Waves 1–7 are complete and tagged (`wave-0-done`…`wave-7-done`). Wave 8: W8-01…W8-08, W8-10…W8-15 and W8-17 done; W8-16 and W8-09 remain. |
-| Next milestone | **Wave 8 gate** after W8-16 → W8-09; then Hardening (H-01…H-11). |
+| Last updated | 2026-11-30 (W8-16) |
+| Current phase | **Wave 8 in progress.** Phase 0 and Waves 1–7 are complete and tagged (`wave-0-done`…`wave-7-done`). Wave 8: W8-01…W8-08 and W8-10…W8-17 done; W8-09 remains. |
+| Next milestone | **Wave 8 gate** after W8-09; then Hardening (H-01…H-11). |
 | Plan | [`Docs/PLAN.md`](Docs/PLAN.md) · **Backlog: [`Docs/plan/waves.md`](Docs/plan/waves.md)** · API: [`Docs/plan/api-catalogue.md`](Docs/plan/api-catalogue.md) · Data: [`Docs/plan/schema-usage.md`](Docs/plan/schema-usage.md) |
 | Audit | [`audit.md`](audit.md) (2026-10-24) — 5 P0 findings and the P1/P2 remediation overlay `AUD-01…AUD-16` |
 | Repo | `https://github.com/TCET-MOOC/LearnSphere-AI-Learning-Platform.git` |
@@ -221,7 +221,7 @@ Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-7--client-exp
 - [x] W8-14 Public course page (SCR-12 public state) + course editor overview fields
 - [x] W8-17 Retire production fakes; enforce internal-key and JWT secrets — added 2026-11-30
 - [x] W8-15 Instructor profile page (SCR-62) + headline on teacher profile
-- [ ] W8-16 Stored transcripts end to end (follow-up to W8-04) — added 2026-11-29
+- [x] W8-16 Stored transcripts end to end (follow-up to W8-04) — added 2026-11-29
 - [ ] W8-09 Release readiness
 
 Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-8--intelligence-discovery-and-release).
@@ -307,10 +307,9 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 ## 3. Next up (in order)
 
-1. **W8-16** Stored transcripts end to end: teacher transcript editor (`PUT /api/teacher/contents/{id}/transcript`); the player's transcript panel reads `GET /api/contents/{id}/transcript` instead of hard-coded lines; AI summary/quiz read the stored transcript by `contentId` with the enrolment check (replaces client-sent text; W8-02 row in §4).
-2. **W8-09** Release readiness: performance test, security scan, backup/restore drill, release notes.
-3. **Wave 8 gate:** full suite across Phase 0 and Waves 1–8, Exit line, audit/design overlays → commit `Wave 8 complete`, tag `wave-8-done`.
-4. **Hardening** H-01…H-11 in backlog order.
+1. **W8-09** Release readiness: performance test, security scan, backup/restore drill, release notes.
+2. **Wave 8 gate:** full suite across Phase 0 and Waves 1–8, Exit line, audit/design overlays → commit `Wave 8 complete`, tag `wave-8-done`.
+3. **Hardening** H-01…H-11 in backlog order.
 
 ### Open follow-ups (no story yet)
 
@@ -318,19 +317,19 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 - **Landing featured cards (from W8-14):** three hard-coded sample cards link to `/register`; making them real needs catalogue data on the landing page (redesign + baselines).
 - **Landing/public header duplication (from W8-14):** `PublicHeaderComponent` copies the landing header markup; dedupe later.
 - **Misleading verify response (from W8-08):** `/api/payments/orders/verify` says "enrollment confirmed" even when the enrolment call failed (now counted and alerted as `stage=enroll`). Owner: H-02.
-- **Flaky axe checks (from W8-06):** SCR-31/32/33/34 at 1280 px dark failed once under load and passed on re-run; stop the line if they fail twice.
+- **Flaky axe checks (from W8-06):** SCR-31/32/33/34 at 1280 px dark failed once under load and passed on re-run; W8-16 saw the same for SCR-10/11/12 at 768 px light (`locator.waitFor` 15 s timeout while `ng build` ran in parallel; 96/96 on re-run). Stop the line if any fails twice.
 - **Repository admin:** require the `CI gate` status check in branch protection (the first GitHub-hosted run `40344867992`, 2026-10-26, is green; the current token has `WRITE`, not `ADMIN`). Bump `actions/checkout`/`setup-node`/`upload-artifact` and `setup-java` to the Node 24 majors before GitHub removes Node 20.
 
 ### Latest full-suite totals
 
 | Suite | Result | Recorded |
 |---|---|---|
-| Backend `./mvnw -B test` | 651/651 | 2026-11-30 (W8-17) |
+| Backend `./mvnw -B test` | 656/656 | 2026-11-30 (W8-16) |
 | Payments `./mvnw -B test` | 30/30 | 2026-11-30 (W8-17) |
-| Frontend `npm test` | 57 files / 342 tests | 2026-11-30 (W8-15) |
-| Playwright chromium | 668/668 | 2026-11-30 (W8-15) |
-| Playwright visual | 337/337 | 2026-11-30 (W8-15) |
-| `ng build` initial bundle | 787.34 kB | 2026-11-30 (W8-15) |
+| Frontend `npm test` | 58 files / 352 tests | 2026-11-30 (W8-16) |
+| Playwright chromium | 670/670 (3 axe timeouts under build load passed on re-run) | 2026-11-30 (W8-16) |
+| Playwright visual | 337/337 | 2026-11-30 (W8-16) |
+| `ng build` initial bundle | 787.34 kB | 2026-11-30 (W8-16) |
 
 ### Rules of order
 
@@ -386,6 +385,7 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 | 2026-11-30 | Keep all project docs | Removed stale, unreferenced docs: `AngularDirectory.md`, `FRONTEND_DESIGN_VERIFICATION.md`, `Docs/VIDEO_PLAYER_LEARNING_FLOW_AUDIT.md` (V1; V2 kept), `Docs/YouTube_Data_API_Integration.md`, `Docs/YouTube_Chat_Moderation_Plan.md` and the empty `build-errors.txt`. Frozen sources (MANIFEST), `audit.md`, `RESPONSIVENESS_AUDIT.md` and `FEATURES_AND_ENHANCEMENTS.md` kept | None is cited by the plan, analysis, code or the source manifest; the YouTube and Angular guides described code that no longer exists. Approved by the user 2026-11-30. Also removed the local `project-docs-template/` clone (gitignored; clean, nothing unpushed upstream) and its mentions in `.gitignore`, `CLAUDE.md` and the `PLAN.md` tree, at the user's request. |
 | 2026-11-30 | `TRACKER.md` holds status and the per-story evidence (CLAUDE.md: "tick `TRACKER.md` with test evidence") | Evidence blocks moved verbatim to `Docs/tracker-history.md` (by wave); TRACKER keeps every checklist line plus a link per wave (355 KB → 64 KB, no line lost, checked by script). CLAUDE.md's story loop now says to add evidence there. Also reconciled `api-catalogue.md` (37 rows; every endpoint in the generated OpenAPI document is now listed) and `schema-usage.md` (V1…V30 ledger; plan differences in §6) | The tracker had grown too large to read or edit safely. Requested by the user 2026-11-30. |
 | 2026-11-30 | Wave 8 backlog ends at W8-16 + W8-09 | Added and ran W8-17 (retire production fakes; enforce internal-key and JWT secrets) before W8-15 | Four security defects found during the docs reconciliation: YouTube publish simulators live for any teacher, outbox processing open to any user, a repo-public fallback JWT secret in payments, and an entitlement query trusting any `X-Internal-Key`. Fix-now chosen by the user 2026-11-30. |
+| 2026-11-30 | W8-16: AI summary and quiz "read the stored transcript by `contentId` … instead of client-sent text" | The summary is `contentId`-only (client text → 400). Quiz generation accepts `contentId` **or** the teacher's pasted notes (not both); the lecture quiz modal defaults to the stored transcript | The teacher Upload page's free-text notes box is not tied to a lesson; removing pasted text would have removed it or needed a lesson picker (layout change). Quiz generation is teacher/admin-only, so pasted text exposes nothing. Decided with the user 2026-11-30. Closes the W8-02 row's "binding to the stored transcript" follow-up. |
 | 2026-11-30 | OpenAPI: backend document generated in CI only (`openapi-document` artifact); no payments document | Added the published API reference (outside the backlog, requested by the user): backend operations grouped into 13 functional tags with summaries and security matching `SecurityConfig` (bearer default, 28 public, `X-Internal-Key` on `/internal/**`); springdoc in the payments service (off in `prod`, test-profile fakes excluded); snapshots + Redoc viewer in `Docs/api/`; CI uploads `openapi-document-payments`. Guards: `OpenApiDocumentQualityTests`, `PaymentsOpenApiDocumentTests` | The generated document listed every endpoint under Java class names with no summaries and showed public endpoints as needing a token; the payments service had no contract at all. |
 
 ---

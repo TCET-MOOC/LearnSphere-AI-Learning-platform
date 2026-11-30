@@ -14,12 +14,54 @@
         <small>{{ lecture.duration | duration }} · {{ lecture.status }}</small>
       </div>
       <div class="lecture-row-actions">
+        <button class="link-btn" type="button" *ngIf="lecture.contentId" (click)="openTranscript(lecture)">{{ ui.transcript }}</button>
         <button class="link-btn link-btn--quiz" type="button" (click)="openQuizModal(lecture)">{{ ui.editQuiz }}</button>
         <button class="link-btn" type="button" (click)="openEditForm(lecture)">{{ ui.edit }}</button>
         <button class="link-btn link-btn--danger" type="button" (click)="remove(lecture)">{{ ui.delete }}</button>
       </div>
     </div>
     <p class="hint" *ngIf="lectures.length === 0">{{ ui.noLecturesYetAdd }}</p>
+  </div>
+
+  <!-- W8-16: Transcript editor (same overlay and modal shell as the quiz modal) -->
+  <div class="quiz-mgmt-overlay" *ngIf="transcriptLecture">
+    <div appDialog aria-labelledby="transcript-edit-title" (dialogClose)="closeTranscript()" class="quiz-mgmt-modal">
+      <div class="modal-head">
+        <div id="transcript-edit-title" class="head-title">
+          <div class="badge-icon">
+            <lucide-icon name="book-open" [size]="18"></lucide-icon>
+          </div>
+          <div>
+            <h4>{{ ui.transcriptTitle }} {{ transcriptLecture.title }}</h4>
+            <p>{{ ui.transcriptHint }}</p>
+          </div>
+        </div>
+        <button class="close-btn" (click)="closeTranscript()" [attr.aria-label]="ui.close">
+          <lucide-icon name="x" [size]="16"></lucide-icon>
+        </button>
+      </div>
+
+      <div class="modal-loading" *ngIf="loadingTranscript">
+        <div class="spinner"></div>
+        <p>{{ ui.transcriptLoading }}</p>
+      </div>
+
+      <div class="modal-body" *ngIf="!loadingTranscript">
+        <div class="ai-input-grid">
+          <label>
+            <span class="sr-only">{{ ui.transcript }}</span>
+            <textarea class="transcript-input" rows="12" maxlength="100000" [(ngModel)]="transcriptText"></textarea>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn--ghost" type="button" (click)="closeTranscript()">{{ ui.cancel }}</button>
+          <button class="btn btn--primary" type="button" (click)="saveTranscript()" [disabled]="savingTranscript || !transcriptText.trim()">
+            <lucide-icon name="check" [size]="14"></lucide-icon>
+            {{ ui.saveTranscript }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Quiz Management Modal -->
@@ -88,7 +130,11 @@
           <!-- AI Generation Tab -->
           <div class="tab-pane" *ngIf="activeQuizTab === 'ai'">
             <div class="ai-input-grid">
-              <label>
+              <label class="checkbox" *ngIf="quizLecture.contentId">
+                <input type="checkbox" [(ngModel)]="useStoredTranscript" />
+                {{ ui.useStoredTranscript }}
+              </label>
+              <label *ngIf="!useStoredTranscript">
                 {{ ui.topicOrLectureTranscript }}
                 <textarea [(ngModel)]="aiPrompt" rows="3" [attr.placeholder]="ui.enterLectureTranscriptKey"></textarea>
               </label>
