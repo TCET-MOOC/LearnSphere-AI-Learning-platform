@@ -13,7 +13,8 @@ import { TeacherService } from '../services/teacher.service';
 
 /**
  * Teacher profile (SCR-41; W7-11, AUD-11 / audit.md D2). Reads the profile fresh from
- * `GET /users/me`, shows real activity, and saves name/bio through `PUT /users/me` (BR-24).
+ * `GET /users/me`, shows real activity, and saves name/bio/headline through `PUT /users/me` (BR-24;
+ * headline W8-15, shown on the public instructor profile SCR-62).
  */
 @Component({ selector: 'app-teacher-profile', standalone: true, imports: [CommonModule, FormsModule, RouterLink], templateUrl: './profile.component.html', styleUrls: ['./profile.component.scss'] })
 export class ProfileComponent implements OnInit {
@@ -23,6 +24,8 @@ export class ProfileComponent implements OnInit {
   private profile: User | null = null;
   name = '';
   bio = '';
+  /** W8-15: public headline on the instructor profile (SCR-62); the server trims and caps it at 120. */
+  headline = '';
   email = '';
   detail = '';
   stats: [string, string][] = [
@@ -70,7 +73,7 @@ export class ProfileComponent implements OnInit {
   save(): void {
     if (this.saving) return;
     this.saving = true;
-    this.authService.updateProfile({ fullName: this.name.trim(), bio: this.bio.trim() }).subscribe({
+    this.authService.updateProfile({ fullName: this.name.trim(), bio: this.bio.trim(), headline: this.headline.trim() }).subscribe({
       next: (user) => {
         this.apply(user);
         this.saving = false;
@@ -101,6 +104,7 @@ export class ProfileComponent implements OnInit {
     this.profile = user;
     this.name = user.fullName || '';
     this.bio = user.bio || '';
+    this.headline = user.headline || '';
     this.email = user.email || this.email;
     this.detail = [user.departmentName, user.collegeName].filter(Boolean).join(' · ') || PROFILE_COPY.fallbackRole;
     this.stats = [this.stats[0], this.stats[1], this.stats[2], [this.rupees(user.royaltyBalance), PROFILE_COPY.stats.royaltyBalance]];

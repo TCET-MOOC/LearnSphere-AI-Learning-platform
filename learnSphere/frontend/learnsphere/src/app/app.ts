@@ -53,7 +53,9 @@ export class App {
           cleanUrl.includes('/login') || 
           cleanUrl.includes('/register') ||
           // W8-14: public course page has its own (landing) top bar, outside the role shell.
-          /^\/courses\/\d+$/.test(cleanUrl);
+          /^\/courses\/\d+$/.test(cleanUrl) ||
+          // W8-15: so does the public instructor profile (SCR-62).
+          /^\/instructors\/\d+$/.test(cleanUrl);
 
         this.isFocusRoute = /\/lectures\/|\/player(\/|$)/.test(cleanUrl);
 

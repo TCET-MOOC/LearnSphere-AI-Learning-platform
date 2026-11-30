@@ -15,5 +15,9 @@ export const TEACHER_PROFILE_COPY = {
   resetSent: (email: string) => `Password reset link sent to ${email}.`,
   resetFailed: 'Could not send a password reset link. Try again in a moment.',
   securityHint: 'We email you a secure link to set a new password.',
+  // W8-15: the headline is public on the instructor profile (SCR-62).
+  headlineLabel: 'Headline',
+  headlinePlaceholder: 'e.g. Machine learning lecturer',
+  headlineHint: 'Shown under your name on your public instructor profile and course pages (up to 120 characters).',
   institutionHint: 'Set by your college affiliation; contact an administrator to change it.',
 } as const;

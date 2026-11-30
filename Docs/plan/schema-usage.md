@@ -67,7 +67,7 @@ The route-level matrix is §1a (W7-06, 2026-11-03).
 | SCR-08 | `/payment/success` | — |
 | SCR-10 | `/student/dashboard` | `/student` → dashboard (was a 404) |
 | SCR-11 | `/student/courses` (My Courses), `/student/explore` (catalogue) | `/student/lectures` → `/student/explore` |
-| SCR-12 | `/student/courses/:id` | — |
+| SCR-12 | `/student/courses/:id`; public state `/courses/:id` (W8-14) | — |
 | SCR-13 | `/student/courses/:courseId/lectures/:lectureId`; `/student/courses/:courseId/player` (resolves the resume lecture) | `/student/courses/:courseId/lecture/:lectureId` → that lecture (previously dropped the lecture and opened the resume point) |
 | SCR-14, SCR-15 | `/student/notes`, `/student/bookmarks` | — |
 | SCR-16, SCR-17 | `/student/assessments`, `/student/assessments/:id` | — |
@@ -82,7 +82,7 @@ The route-level matrix is §1a (W7-06, 2026-11-03).
 | SCR-36, SCR-37, SCR-38 | `/teacher/live`, `/teacher/trending`, `/teacher/royalties` | — |
 | SCR-50 | `/admin/dashboard` | `/admin` → dashboard (was a 404) |
 | SCR-51 … SCR-60 | `/admin/users`, `/admin/courses` (approvals), `/admin/revenue`, `/admin/reports`, `/admin/payouts`, `/admin/flagged`, `/admin/sentiment`, `/admin/colleges`, `/admin/announcements`, `/admin/messages` | — |
-| SCR-62 | — (v1.1, built in W8-15) | — |
+| SCR-62 | `/instructors/:id` (v1.1, W8-15) | — |
 
 Retired with W7-06: ten legacy NgModule files (`core.module.ts`, `shared.module.ts`, `{admin,auth,student,teacher}.module.ts` and their `-routing.module.ts`); all were empty except `student-routing.module.ts`, a stale second student route table that nothing loaded.
 

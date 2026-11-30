@@ -1,5 +1,5 @@
 /**
- * The 47 screen contracts from `Docs/source/spec.md` §4 (DS-01 / W1-12).
+ * The 47 screen contracts from `Docs/source/spec.md` §4 (DS-01 / W1-12), plus SCR-62 from §11.2 (W8-15).
  *
  * One row per contract ID. Grouped headings in the spec (`SCR-14 / SCR-15`,
  * `SCR-26 / SCR-41 / SCR-61`, …) expand to one row per ID because each ID is a
@@ -74,6 +74,8 @@ export const SCREEN_CONTRACTS: readonly ScreenContract[] = [
   { id: 'SCR-59', slug: 'admin-announcements', title: 'Announcements (admin)', route: '/admin/announcements', role: 'admin' },
   { id: 'SCR-60', slug: 'admin-messages', title: 'Messages (admin)', route: '/admin/messages', role: 'admin' },
   { id: 'SCR-61', slug: 'admin-profile', title: 'Profile & settings (admin)', route: '/admin/profile', role: 'admin' },
+  // spec v1.1 §11.2 (W8-15): public instructor profile, signed out, with the landing top bar.
+  { id: 'SCR-62', slug: 'instructor-profile', title: 'Instructor profile (public)', route: '/instructors/2', role: 'public' },
 ] as const;
 
 /** Contracts that are captured (everything with a route). */

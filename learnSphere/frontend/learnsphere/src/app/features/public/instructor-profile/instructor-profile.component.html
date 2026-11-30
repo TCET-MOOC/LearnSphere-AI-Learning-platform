@@ -1,0 +1,57 @@
+<app-public-header></app-public-header>
+
+<main class="instructor-page">
+  @if (loading) {
+    <p class="state-note">{{ copy.loading }}</p>
+  } @else if (notFound || !profile) {
+    <section class="card state-card">
+      <h1 class="state-title">{{ copy.notFound }}</h1>
+      <a routerLink="/" class="btn btn--primary">{{ copy.backHome }}</a>
+    </section>
+  } @else {
+    <section class="card profile-header">
+      @if (profile.avatarUrl) {
+        <img class="profile-avatar" [src]="profile.avatarUrl" alt="" />
+      } @else {
+        <span class="profile-avatar profile-avatar--initials" aria-hidden="true">{{ profile.name.charAt(0) }}</span>
+      }
+      <div class="profile-identity">
+        <p class="profile-eyebrow">{{ copy.eyebrow }}</p>
+        <h1 class="profile-name">{{ profile.name }}</h1>
+        @if (profile.headline) { <p class="profile-headline">{{ profile.headline }}</p> }
+        @if (affiliation) { <p class="profile-affiliation">{{ affiliation }}</p> }
+      </div>
+      @if (profile.bio) { <p class="profile-bio">{{ profile.bio }}</p> }
+    </section>
+
+    <section class="stats-grid">
+      <app-stat-card icon="book-open" [value]="count(profile.stats.liveCourses)" [label]="copy.stats.liveCourses"></app-stat-card>
+      <app-stat-card icon="users" [value]="count(profile.stats.studentsTaught)" [label]="copy.stats.students"></app-stat-card>
+      @if (hasRating) {
+        <app-stat-card icon="star" [value]="profile.stats.ratingAverage!" [label]="copy.stats.rating(profile.stats.ratingCount)"></app-stat-card>
+      }
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">{{ copy.coursesTitle }}</h2>
+      <ul class="course-list">
+        @for (course of profile.courses; track course.id) {
+          <li>
+            <a class="course-card" [routerLink]="['/courses', course.id]">
+              <span class="course-thumb" aria-hidden="true">{{ initials(course.title) }}</span>
+              <span class="course-main">
+                <span class="course-title">{{ course.title }}</span>
+                @if (course.subtitle) { <span class="course-subtitle">{{ course.subtitle }}</span> }
+                <span class="course-meta">
+                  @if (course.department) { <span>{{ course.department }}</span> }
+                  @if (course.level) { <span class="pill">{{ copy.levels[course.level] }}</span> }
+                </span>
+              </span>
+              <span class="course-price tnum">{{ isPaid(course.price) ? ('₹' + (course.price | number: '1.0-0')) : copy.free }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</main>

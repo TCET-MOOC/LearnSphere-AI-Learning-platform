@@ -43,7 +43,9 @@ for (const role of ['teacher', 'admin'] as const) {
     await page.getByLabel('About').fill('A bio that was saved');
     await page.getByRole('button', { name: 'Save profile' }).click();
     await expect(page.getByRole('button', { name: 'Edit profile' })).toBeVisible();
-    expect(puts).toEqual([{ fullName: 'Renamed Person', bio: 'A bio that was saved' }]);
+    // W8-15: the teacher form also sends its (here unset, so blank) headline; the admin form has none.
+    const sent = { fullName: 'Renamed Person', bio: 'A bio that was saved', ...(role === 'teacher' ? { headline: '' } : {}) };
+    expect(puts).toEqual([sent]);
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.getByLabel('Display name')).toHaveValue('Renamed Person');

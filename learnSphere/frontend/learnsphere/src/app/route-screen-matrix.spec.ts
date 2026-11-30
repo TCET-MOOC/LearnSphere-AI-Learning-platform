@@ -6,10 +6,10 @@
 import { Routes } from '@angular/router';
 import { routes } from './app.routes';
 
-/** Screen IDs defined in `spec §4` (47). SCR-62 (public instructor profile, v1.1) is built in W8-15. */
+/** Screen IDs defined in `spec §4` (47) plus SCR-62 (public instructor profile, `spec` v1.1 §11.2; W8-15). */
 const SPEC_SCREENS = [
   1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
-  30, 31, 32, 33, 34, 35, 36, 37, 38, 41, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61,
+  30, 31, 32, 33, 34, 35, 36, 37, 38, 41, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62,
 ].map((n) => `SCR-${String(n).padStart(2, '0')}`);
 
 /** Contracts with no route yet, and why. Remove an entry when its screen gets a route. */
@@ -29,6 +29,8 @@ const MATRIX: Record<string, { scr: string; alias?: true }> = {
   'payment/success': { scr: 'SCR-08' },
   // W8-14: SCR-12 public state (spec §11.1) for signed-out visitors.
   'courses/:id': { scr: 'SCR-12' },
+  // W8-15: SCR-62 public instructor profile (spec §11.2).
+  'instructors/:id': { scr: 'SCR-62' },
 
   student: { scr: 'SCR-10', alias: true },
   'student/dashboard': { scr: 'SCR-10' },

@@ -1,7 +1,7 @@
 /**
  * Visual baseline harness (DS-01 / W1-12).
  *
- * 47 captured screen contracts × 3 viewports × 2 themes = 282 PNG baselines.
+ * 48 captured screen contracts (47 from spec §4 + SCR-62, W8-15) × 3 viewports × 2 themes = 288 PNG baselines.
  * SCR-35 (teacher assessments) got its route in W7-16; no contract is skipped now.
  *
  * Determinism:
@@ -25,9 +25,9 @@ import { installApiStubs, seedSession } from './api-stubs';
 
 test.describe.configure({ mode: 'parallel' });
 
-test('inventory covers the 47 spec contracts', () => {
-  expect(SCREEN_CONTRACTS).toHaveLength(47);
-  expect(CAPTURED_CONTRACTS).toHaveLength(47);
+test('inventory covers the 48 spec contracts', () => {
+  expect(SCREEN_CONTRACTS).toHaveLength(48);
+  expect(CAPTURED_CONTRACTS).toHaveLength(48);
   expect(SKIPPED_CONTRACTS.map((c) => c.id)).toEqual([]);
   expect(CAPTURED_CONTRACTS.every((c) => c.route?.startsWith('/'))).toBe(true);
 });

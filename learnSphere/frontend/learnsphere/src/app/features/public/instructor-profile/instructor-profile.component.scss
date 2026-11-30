@@ -1,0 +1,200 @@
+// W8-15: public instructor profile (SCR-62). Same page frame as the public course page (W8-14);
+// existing tokens, global .card/.btn/.pill and the shared stat card only.
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+}
+
+.instructor-page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// The global .card has no inner padding; screens set their own.
+.instructor-page > .card {
+  padding: 20px 24px;
+
+  @media (max-width: 599px) {
+    padding: 16px;
+  }
+}
+
+.state-note {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.state-card {
+  text-align: center;
+}
+
+.state-title {
+  font-size: 20px;
+  margin: 0 0 16px;
+}
+
+.profile-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--border-radius-full);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.profile-avatar--initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-surface);
+  color: var(--brand-text);
+  font-weight: 700;
+  font-size: 26px;
+}
+
+.profile-identity {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-text);
+}
+
+.profile-name {
+  font-size: 28px;
+  line-height: 1.25;
+  margin: 2px 0 4px;
+}
+
+.profile-headline {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.profile-affiliation {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.profile-bio {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 599px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.section-title {
+  font-size: 17px;
+  margin: 0 0 12px;
+}
+
+.course-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.course-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border-color-subtle);
+  border-radius: var(--border-radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.course-list li:last-child .course-card {
+  border-bottom: none;
+}
+
+.course-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--border-radius-md);
+  background: var(--brand-surface);
+  color: var(--brand-text);
+  border: 1px solid var(--brand-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+  flex: 0 0 auto;
+}
+
+.course-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.course-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brand-text);
+}
+
+.course-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.course-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.course-price {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+@media (max-width: 599px) {
+  .profile-name {
+    font-size: 22px;
+  }
+}

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { ProfileComponent } from './profile.component';
 import { AuthService } from '@core/auth/auth.service';
 import { NotificationService } from '@core/services/notification.service';
@@ -25,10 +25,10 @@ describe('Teacher ProfileComponent (W7-11)', () => {
   const server = {
     id: 2, fullName: 'Meera Iyer', email: 'teacher@learnsphere.test', role: UserRole.TEACHER,
     departmentName: 'Computer Science', collegeName: 'TCET Mumbai',
-    bio: 'Teaches applied machine learning.', royaltyBalance: 18450, createdAt: '2026-01-01T00:00:00',
+    bio: 'Teaches applied machine learning.', headline: 'Machine learning lecturer', royaltyBalance: 18450, createdAt: '2026-01-01T00:00:00',
   };
 
-  async function setUp(updateResult = of({ ...server, fullName: 'Meera R. Iyer', bio: 'Updated bio' })) {
+  async function setUp(updateResult: Observable<unknown> = of({ ...server, fullName: 'Meera R. Iyer', bio: 'Updated bio' })) {
     auth = {
       // Stale snapshot: the page must not trust it.
       currentUser: { ...server, fullName: 'Stale Name', bio: undefined },
@@ -108,10 +108,54 @@ describe('Teacher ProfileComponent (W7-11)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(auth.updateProfile).toHaveBeenCalledWith({ fullName: 'Meera R. Iyer', bio: 'Updated bio' });
+    expect(auth.updateProfile).toHaveBeenCalledWith({ fullName: 'Meera R. Iyer', bio: 'Updated bio', headline: 'Machine learning lecturer' });
     expect(notify.success).toHaveBeenCalled();
     expect(el.querySelector('h2')?.textContent).toContain('Meera R. Iyer');
     expect(button('Edit profile')).toBeTruthy();
+  });
+
+  it('W8-15: shows the headline from GET /users/me, read-only until Edit', async () => {
+    await setUp();
+    expect(input('Headline').value).toBe('Machine learning lecturer');
+    expect(input('Headline').disabled).toBe(true);
+    expect(input('Headline').getAttribute('maxlength')).toBe('120');
+  });
+
+  it('W8-15: saves the headline through PUT /users/me and shows what the server returned', async () => {
+    await setUp(of({ ...server, headline: 'Applied ML, MLOps' }));
+    button('Edit profile')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const headline = input('Headline');
+    headline.value = '  Applied ML, MLOps  ';
+    headline.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    button('Save profile')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(auth.updateProfile).toHaveBeenCalledWith({ fullName: 'Meera Iyer', bio: 'Teaches applied machine learning.', headline: 'Applied ML, MLOps' });
+    expect(input('Headline').value).toBe('Applied ML, MLOps');
+  });
+
+  it('W8-15: an empty headline is sent as blank, which the server stores as cleared', async () => {
+    await setUp(of({ ...server, headline: null }));
+    button('Edit profile')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const headline = input('Headline');
+    headline.value = '';
+    headline.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    button('Save profile')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(auth.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ headline: '' }));
+    expect(input('Headline').value).toBe('');
   });
 
   it('keeps the edits and stays in edit mode when the save fails; no success message', async () => {

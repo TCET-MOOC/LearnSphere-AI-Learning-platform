@@ -5,9 +5,9 @@
 
 | | |
 |---|---|
-| Last updated | 2026-11-30 (W8-14) |
-| Current phase | **Wave 8 in progress.** Phase 0 and Waves 1–7 are complete and tagged (`wave-0-done`…`wave-7-done`). Wave 8: W8-01…W8-08 and W8-10…W8-14 done; W8-15, W8-16 and W8-09 remain. |
-| Next milestone | **Wave 8 gate** after W8-15 → W8-16 → W8-09; then Hardening (H-01…H-11). |
+| Last updated | 2026-11-30 (W8-15) |
+| Current phase | **Wave 8 in progress.** Phase 0 and Waves 1–7 are complete and tagged (`wave-0-done`…`wave-7-done`). Wave 8: W8-01…W8-08, W8-10…W8-15 and W8-17 done; W8-16 and W8-09 remain. |
+| Next milestone | **Wave 8 gate** after W8-16 → W8-09; then Hardening (H-01…H-11). |
 | Plan | [`Docs/PLAN.md`](Docs/PLAN.md) · **Backlog: [`Docs/plan/waves.md`](Docs/plan/waves.md)** · API: [`Docs/plan/api-catalogue.md`](Docs/plan/api-catalogue.md) · Data: [`Docs/plan/schema-usage.md`](Docs/plan/schema-usage.md) |
 | Audit | [`audit.md`](audit.md) (2026-10-24) — 5 P0 findings and the P1/P2 remediation overlay `AUD-01…AUD-16` |
 | Repo | `https://github.com/TCET-MOOC/LearnSphere-AI-Learning-Platform.git` |
@@ -220,7 +220,7 @@ Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-7--client-exp
 - [x] W8-13 Preview playback exception (one preview item per `LIVE` course)
 - [x] W8-14 Public course page (SCR-12 public state) + course editor overview fields
 - [x] W8-17 Retire production fakes; enforce internal-key and JWT secrets — added 2026-11-30
-- [ ] W8-15 Instructor profile page (SCR-62) + headline on teacher profile
+- [x] W8-15 Instructor profile page (SCR-62) + headline on teacher profile
 - [ ] W8-16 Stored transcripts end to end (follow-up to W8-04) — added 2026-11-29
 - [ ] W8-09 Release readiness
 
@@ -307,11 +307,10 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 ## 3. Next up (in order)
 
-1. **W8-15** Instructor profile page (SCR-62) + headline on the teacher profile.
-2. **W8-16** Stored transcripts end to end: teacher transcript editor (`PUT /api/teacher/contents/{id}/transcript`); the player's transcript panel reads `GET /api/contents/{id}/transcript` instead of hard-coded lines; AI summary/quiz read the stored transcript by `contentId` with the enrolment check (replaces client-sent text; W8-02 row in §4).
-3. **W8-09** Release readiness: performance test, security scan, backup/restore drill, release notes.
-4. **Wave 8 gate:** full suite across Phase 0 and Waves 1–8, Exit line, audit/design overlays → commit `Wave 8 complete`, tag `wave-8-done`.
-5. **Hardening** H-01…H-11 in backlog order.
+1. **W8-16** Stored transcripts end to end: teacher transcript editor (`PUT /api/teacher/contents/{id}/transcript`); the player's transcript panel reads `GET /api/contents/{id}/transcript` instead of hard-coded lines; AI summary/quiz read the stored transcript by `contentId` with the enrolment check (replaces client-sent text; W8-02 row in §4).
+2. **W8-09** Release readiness: performance test, security scan, backup/restore drill, release notes.
+3. **Wave 8 gate:** full suite across Phase 0 and Waves 1–8, Exit line, audit/design overlays → commit `Wave 8 complete`, tag `wave-8-done`.
+4. **Hardening** H-01…H-11 in backlog order.
 
 ### Open follow-ups (no story yet)
 
@@ -328,10 +327,10 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 |---|---|---|
 | Backend `./mvnw -B test` | 651/651 | 2026-11-30 (W8-17) |
 | Payments `./mvnw -B test` | 30/30 | 2026-11-30 (W8-17) |
-| Frontend `npm test` | 56 files / 331 tests | 2026-11-30 (W8-14) |
-| Playwright chromium | 654/654 | 2026-11-30 (W8-14) |
-| Playwright visual | 331/331 | 2026-11-30 (W8-14) |
-| `ng build` initial bundle | 787.20 kB | 2026-11-30 (W8-14) |
+| Frontend `npm test` | 57 files / 342 tests | 2026-11-30 (W8-15) |
+| Playwright chromium | 668/668 | 2026-11-30 (W8-15) |
+| Playwright visual | 337/337 | 2026-11-30 (W8-15) |
+| `ng build` initial bundle | 787.34 kB | 2026-11-30 (W8-15) |
 
 ### Rules of order
 

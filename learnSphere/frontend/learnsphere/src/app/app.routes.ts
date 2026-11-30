@@ -23,6 +23,8 @@ export const routes: Routes = [
   { path: 'payment/success', loadComponent: () => import('./features/payment/payment-success.component').then((m) => m.PaymentSuccessComponent), canActivate: [authGuard] },
   // W8-14 (spec §11.1; A-29): public course page for signed-out visitors (SCR-12 public state).
   { path: 'courses/:id', loadComponent: () => import('./features/public/course/public-course.component').then((m) => m.PublicCourseComponent) },
+  // W8-15 (spec §11.2; A-29): public instructor profile (SCR-62), linked from the course page's instructor card.
+  { path: 'instructors/:id', loadComponent: () => import('./features/public/instructor-profile/instructor-profile.component').then((m) => m.InstructorProfileComponent) },
   {
     path: 'student',
     loadChildren: () => import('./features/student/student.routes').then((m) => m.STUDENT_ROUTES),

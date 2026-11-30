@@ -105,7 +105,7 @@ export class AuthService {
     );
   }
 
-  updateProfile(patch: Partial<Pick<User, 'fullName' | 'bio' | 'avatarUrl'>>): Observable<User> {
+  updateProfile(patch: Partial<Pick<User, 'fullName' | 'bio' | 'avatarUrl' | 'headline'>>): Observable<User> {
     return this.apiService.put<User>('/users/me', patch).pipe(
       tap((user) => this.authStore.setUser(user))
     );

@@ -21,6 +21,8 @@ export interface User {
   departmentName?: string;
   avatarUrl?: string;
   bio?: string;
+  /** W8-12/W8-15: teacher headline (≤ 120), public on the instructor profile. */
+  headline?: string | null;
   status?: 'ACTIVE' | 'FLAGGED' | 'BLACKLISTED';
   twoFactorEnabled?: boolean;
   bankAccountLinked?: boolean;
