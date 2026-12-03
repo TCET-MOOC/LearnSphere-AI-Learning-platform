@@ -27,9 +27,10 @@ const MCQ_TYPES = ['MCQ', 'MULTIPLE_CHOICE'];
       </div>
       <p class="q-counter">Question {{ currentIndex + 1 }} of {{ questions.length }} · {{ current.marks }} mark{{ current.marks === 1 ? '' : 's' }}</p>
 
-      <div class="q-body">{{ current.body }}</div>
+      <div class="q-body" [id]="'q-body-' + current.questionId">{{ current.body }}</div>
 
-      <div class="q-answer" *ngIf="isMcq(current); else freeText">
+      <!-- H-04: options grouped and named by their question (1.3.1, 4.1.2). -->
+      <div class="q-answer" role="radiogroup" [attr.aria-labelledby]="'q-body-' + current.questionId" *ngIf="isMcq(current); else freeText">
         <label class="option" *ngFor="let opt of current.options" [class.selected]="answers[current.questionId] === opt">
           <input
             type="radio"
@@ -44,6 +45,7 @@ const MCQ_TYPES = ['MCQ', 'MULTIPLE_CHOICE'];
       <ng-template #freeText>
         <textarea
           class="answer-input"
+          [attr.aria-labelledby]="'q-body-' + current.questionId"
           rows="4"
           placeholder="Type your answer…"
           [ngModel]="answers[current.questionId]"

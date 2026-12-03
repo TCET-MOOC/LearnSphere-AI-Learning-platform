@@ -23,7 +23,11 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const APP = path.join(ROOT, 'src', 'app');
 
-const NON_INTERACTIVE = /<(div|span|li|article|section|tr|td|p|h[1-6]|img|lucide-icon)\b[^>]*>/gs;
+// H-04: attribute values may contain `>` (e.g. `[class.x]="n > 0"`); a tag ends only outside quotes.
+const ATTRS = String.raw`(?:[^>"']|"[^"]*"|'[^']*')*`;
+/** Opening tag(s) named by `names` (a regex alternation), capturing the name. */
+const openTag = (names) => new RegExp(String.raw`<(${names})\b` + ATTRS + '>', 'g');
+const NON_INTERACTIVE = openTag('div|span|li|article|section|tr|td|p|h[1-6]|img|lucide-icon');
 const KEYBOARD_PATH = /\bappActivate\b|\(keydown[.\w]*\)|\(keyup[.\w]*\)/;
 const EXEMPT_CLICK = /\(click\)="\$event\.stopPropagation\(\)"/;
 const BACKDROP = /class="[^"]*(backdrop|overlay)[^"]*"/;
@@ -37,13 +41,13 @@ export function lintTemplate(template) {
     if (!/\(click\)=/.test(tag) || KEYBOARD_PATH.test(tag) || EXEMPT_CLICK.test(tag) || BACKDROP.test(tag)) continue;
     problems.push(`${line(m.index)}: click-only <${m[1]}> has no keyboard path (add appActivate or use a button)`);
   }
-  for (const m of t.matchAll(/<a\b[^>]*>/gs)) {
+  for (const m of t.matchAll(openTag('a'))) {
     const tag = m[0];
     if (/\(click\)=/.test(tag) && !/\shref=|\[href\]|routerLink|\[routerLink\]|appActivate/.test(tag)) {
       problems.push(`${line(m.index)}: <a (click)> without href/routerLink is not focusable`);
     }
   }
-  for (const m of t.matchAll(/<img\b[^>]*>/gs)) {
+  for (const m of t.matchAll(openTag('img'))) {
     if (!/\salt=|\[alt\]|\[attr\.alt\]/.test(m[0])) problems.push(`${line(m.index)}: <img> without alt`);
   }
   for (const m of t.matchAll(/<\w+\b[^>]*\bclass="[^"]*\b(error-banner|info-banner|success-banner|error-alert)\b[^"]*"[^>]*>/gs)) {
@@ -52,7 +56,7 @@ export function lintTemplate(template) {
       problems.push(`${line(m.index)}: conditional .${m[1]} is not announced (add role="alert" or role="status")`);
     }
   }
-  for (const m of t.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
+  for (const m of t.matchAll(new RegExp(String.raw`<button\b(` + ATTRS + String.raw`)>([\s\S]*?)</button>`, 'g'))) {
     const [, attrs, body] = m;
     if (/\saria-label=|\[attr\.aria-label\]|\[aria-label\]|\saria-labelledby=|\stitle=|\[title\]|\[attr\.title\]/.test(attrs)) continue;
     const text = body.replace(/<[^>]*>/g, '').trim();

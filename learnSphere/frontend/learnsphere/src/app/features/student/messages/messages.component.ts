@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
+import { ActivateDirective } from '@shared/directives/activate.directive';
 import { A11yCopy } from '@core/content/a11y.content';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -40,7 +41,7 @@ interface Conversation {
 @Component({
   selector: 'app-student-messages',
   standalone: true,
-  imports: [DialogDirective, CommonModule, FormsModule, RouterModule, LucideAngularModule],
+  imports: [ActivateDirective, DialogDirective, CommonModule, FormsModule, RouterModule, LucideAngularModule],
   templateUrl: './messages.component.html',
   styleUrls: ['./messages.component.scss']
 })

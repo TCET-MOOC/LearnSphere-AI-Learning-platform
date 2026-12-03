@@ -36,15 +36,16 @@
 
       <!-- Current Question Card -->
       <div class="question-view" *ngIf="currentQuestion">
-        <h4 class="question-title">{{ currentQuestion.body }}</h4>
+        <h4 class="question-title" [id]="'pvq-body-' + currentQuestion.questionId">{{ currentQuestion.body }}</h4>
 
         <!-- Options List -->
-        <div class="options-list">
+        <div class="options-list" role="group" [attr.aria-labelledby]="'pvq-body-' + currentQuestion.questionId">
           <button 
             *ngFor="let opt of currentQuestion.options; let idx = index" 
             class="option-item"
             [class.is-selected]="selectedAnswers[currentQuestion.questionId] === opt"
             type="button"
+            [attr.aria-pressed]="selectedAnswers[currentQuestion.questionId] === opt"
             (click)="selectOption(currentQuestion.questionId, opt)">
             <span class="opt-prefix">{{ ['A', 'B', 'C', 'D', 'E'][idx] || (idx + 1) }}</span>
             <span class="opt-text">{{ opt }}</span>

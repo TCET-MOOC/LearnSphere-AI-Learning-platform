@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { ActivateDirective } from '@shared/directives/activate.directive';
 import { A11yCopy } from '@core/content/a11y.content';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -34,7 +35,7 @@ interface Conversation {
 @Component({
   selector: 'app-admin-messages',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [ActivateDirective, CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './messages.component.html',
   styleUrls: ['./messages.component.scss']
 })

@@ -31,7 +31,7 @@
       </div>
 
       <div class="conv-list">
-        <div class="conv-item"
+        <div class="conv-item" appActivate
              *ngFor="let conv of filteredConversations"
              [class.conv-item--active]="selectedConversation?.id === conv.id"
              [class.conv-item--unread]="conv.unread > 0"
