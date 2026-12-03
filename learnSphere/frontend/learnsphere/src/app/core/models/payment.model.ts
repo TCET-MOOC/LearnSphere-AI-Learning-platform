@@ -17,7 +17,7 @@ export interface PaymentVerifyResponse {
   courseTitle: string;
   amount: number;
   currency: string;
-  status: 'PENDING' | 'SUCCESS' | 'FAILED';
+  status: 'CREATED' | 'PAID' | 'FAILED'; // H-05 (M-07, V31): ledger vocabulary
   gatewayOrderId: string;
   gatewayPaymentId: string | null;
   createdAt: string;

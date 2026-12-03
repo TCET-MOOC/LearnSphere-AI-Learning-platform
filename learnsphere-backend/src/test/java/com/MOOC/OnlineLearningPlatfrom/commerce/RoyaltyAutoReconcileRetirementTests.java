@@ -166,7 +166,7 @@ public class RoyaltyAutoReconcileRetirementTests extends PostgresIntegrationTest
         payment.setUser(student);
         payment.setCourse(paidCourse);
         payment.setAmount(new BigDecimal("1000.00"));
-        payment.setStatus(Payment.Status.SUCCESS);
+        payment.setStatus(Payment.Status.PAID);
         payment.setPaidAt(LocalDateTime.now());
         payment.setGatewayOrderId("order_legit_1");
         payment.setGatewayPaymentId("pay_legit_1");

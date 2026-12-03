@@ -32,12 +32,12 @@ public class LedgerReconciliationServiceImpl implements LedgerReconciliationServ
     public LedgerReconciliationDto reconcileLedger() {
         long totalPayments = paymentRepository.count();
 
-        long paidCount = paymentRepository.countByStatus(Payment.Status.SUCCESS);
-        BigDecimal paidAmount = paymentRepository.sumAmountByStatus(Payment.Status.SUCCESS);
+        long paidCount = paymentRepository.countByStatus(Payment.Status.PAID);
+        BigDecimal paidAmount = paymentRepository.sumAmountByStatus(Payment.Status.PAID);
         if (paidAmount == null) paidAmount = BigDecimal.ZERO;
 
-        long pendingCount = paymentRepository.countByStatus(Payment.Status.PENDING);
-        BigDecimal pendingAmount = paymentRepository.sumAmountByStatus(Payment.Status.PENDING);
+        long pendingCount = paymentRepository.countByStatus(Payment.Status.CREATED);
+        BigDecimal pendingAmount = paymentRepository.sumAmountByStatus(Payment.Status.CREATED);
         if (pendingAmount == null) pendingAmount = BigDecimal.ZERO;
 
         long failedCount = paymentRepository.countByStatus(Payment.Status.FAILED);

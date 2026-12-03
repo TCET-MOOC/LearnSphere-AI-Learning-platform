@@ -16,6 +16,7 @@ Not alert-driven:
 | Situation | Runbook |
 |---|---|
 | Database lost or corrupted; restore drill (W8-09) | [backup-restore.md](backup-restore.md) |
+| Release with a schema migration; rehearsal and rollback (H-05) | [migration-rehearsal.md](migration-rehearsal.md) |
 
 ## Shared facts
 

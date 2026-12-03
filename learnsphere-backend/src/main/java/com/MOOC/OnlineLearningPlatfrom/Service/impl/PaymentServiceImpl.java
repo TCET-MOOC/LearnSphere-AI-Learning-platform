@@ -80,7 +80,7 @@ public class PaymentServiceImpl implements PaymentService {
         payment.setCourse(course);
         payment.setAmount(course.getPrice());
         payment.setCurrency("INR");
-        payment.setStatus(Payment.Status.PENDING);
+        payment.setStatus(Payment.Status.CREATED);
         payment.setGatewayOrderId("order_" + UUID.randomUUID());
         paymentRepository.save(payment);
 
@@ -95,11 +95,11 @@ public class PaymentServiceImpl implements PaymentService {
                 .orElseThrow(() -> new ResourceNotFoundException("No pending payment order found for: " + orderId));
 
         boolean belongsToUser = payment.getUser() != null && payment.getUser().getUserId().equals(userId);
-        if (!belongsToUser || payment.getStatus() != Payment.Status.PENDING) {
+        if (!belongsToUser || payment.getStatus() != Payment.Status.CREATED) {
             throw new ResourceNotFoundException("No pending payment order found for: " + orderId);
         }
 
-        payment.setStatus(Payment.Status.SUCCESS);
+        payment.setStatus(Payment.Status.PAID);
         payment.setPaidAt(LocalDateTime.now());
         payment.setGatewayPaymentId("pay_" + UUID.randomUUID());
         paymentRepository.save(payment);
@@ -151,6 +151,6 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public boolean hasPaid(Long courseId, CustomUserDetails principal) {
         return paymentRepository.findByUser_UserIdAndCourse_IdAndStatus(
-                principal.getUser().getUserId(), courseId, Payment.Status.SUCCESS).isPresent();
+                principal.getUser().getUserId(), courseId, Payment.Status.PAID).isPresent();
     }
 }

@@ -30,7 +30,7 @@ describe('Admin UsersComponent (W7-12)', () => {
     user: user(2, 'Aarav Sharma'),
     roles: [{ id: 11, userId: 2, roleId: 1, roleName: 'STUDENT' }],
     payments: [{
-      id: 5, courseId: 9, courseTitle: 'Data Structures', amount: 499, currency: 'INR', status: 'SUCCESS',
+      id: 5, courseId: 9, courseTitle: 'Data Structures', amount: 499, currency: 'INR', status: 'PAID',
       gatewayPaymentId: 'pay_abc123', createdAt: '2026-02-01T10:00:00', paidAt: '2026-02-01T10:01:00',
     }],
     audit: [{ id: 70, actorId: 3, action: 'USER_STATUS_CHANGED', before: { status: 'ACTIVE' }, after: { status: 'FLAGGED' }, createdAt: '2026-03-01T10:00:00' }],

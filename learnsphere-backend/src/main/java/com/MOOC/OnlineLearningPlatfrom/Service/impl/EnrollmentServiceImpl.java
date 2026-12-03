@@ -96,7 +96,7 @@ public class EnrollmentServiceImpl implements EnrollmentService {
         // Paid course check: requires payment or verified same-college entitlement
         if (course.getPrice() != null && course.getPrice().compareTo(BigDecimal.ZERO) > 0) {
             Long userId = enrollment.getUserId();
-            boolean hasPaid = userId != null && paymentRepository.existsByUser_UserIdAndCourse_IdAndStatus(userId, courseId, Payment.Status.SUCCESS);
+            boolean hasPaid = userId != null && paymentRepository.existsByUser_UserIdAndCourse_IdAndStatus(userId, courseId, Payment.Status.PAID);
             if (!hasPaid) {
                 CollegeEntitlementStatusDto entitlementStatus = collegeEntitlementService.checkEntitlement(userId, courseId);
                 if (entitlementStatus != null && entitlementStatus.isEligible()) {

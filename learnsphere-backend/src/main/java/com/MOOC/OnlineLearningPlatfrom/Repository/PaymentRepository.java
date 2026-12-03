@@ -13,13 +13,13 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     /** W8-07: SUCCESS ledger by month since a date: {year, month, sum, count}. */
     @org.springframework.data.jpa.repository.Query("select extract(year from p.paidAt), extract(month from p.paidAt), sum(p.amount), count(p) "
-            + "from Payment p where p.status = com.MOOC.OnlineLearningPlatfrom.Entity.Payment.Status.SUCCESS and p.paidAt >= :since "
+            + "from Payment p where p.status = com.MOOC.OnlineLearningPlatfrom.Entity.Payment.Status.PAID and p.paidAt >= :since "
             + "group by extract(year from p.paidAt), extract(month from p.paidAt)")
     java.util.List<Object[]> successfulRevenueByMonth(@org.springframework.data.repository.query.Param("since") java.time.LocalDateTime since);
 
     /** W8-07: SUCCESS ledger per course: {courseId, sum}. */
     @org.springframework.data.jpa.repository.Query("select p.course.id, sum(p.amount) from Payment p "
-            + "where p.status = com.MOOC.OnlineLearningPlatfrom.Entity.Payment.Status.SUCCESS and p.course is not null group by p.course.id")
+            + "where p.status = com.MOOC.OnlineLearningPlatfrom.Entity.Payment.Status.PAID and p.course is not null group by p.course.id")
     java.util.List<Object[]> successfulRevenueByCourse();
     List<Payment> findByUser_UserIdOrderByCreatedAtDesc(Long userId);
     /** Latest ledger rows for one account, newest first (admin Inspect, W7-12). */
@@ -42,5 +42,20 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     java.math.BigDecimal sumAmountByStatus(Payment.Status status);
 
     long countByStatus(Payment.Status status);
+
+    /**
+     * H-05 / M-07: records a captured payment once. Two deliveries of one gateway payment id at the
+     * same moment both pass a "does it exist?" check; on the UNIQUE constraint the second insert waits
+     * for the first transaction and then inserts nothing. Returns 1 when this call wrote the row.
+     */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = "INSERT INTO payments (user_id, course_id, amount, currency, status, gateway_order_id, gateway_payment_id, created_at, paid_at) "
+            + "VALUES (:userId, :courseId, :amount, 'INR', 'PAID', :orderId, :paymentId, now(), now()) "
+            + "ON CONFLICT (gateway_payment_id) DO NOTHING", nativeQuery = true)
+    int insertPaidOnce(@org.springframework.data.repository.query.Param("userId") Long userId,
+                       @org.springframework.data.repository.query.Param("courseId") Long courseId,
+                       @org.springframework.data.repository.query.Param("amount") java.math.BigDecimal amount,
+                       @org.springframework.data.repository.query.Param("orderId") String orderId,
+                       @org.springframework.data.repository.query.Param("paymentId") String paymentId);
 }
 

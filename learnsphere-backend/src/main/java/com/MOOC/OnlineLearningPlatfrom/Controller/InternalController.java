@@ -2,7 +2,6 @@ package com.MOOC.OnlineLearningPlatfrom.Controller;
 
 import com.MOOC.OnlineLearningPlatfrom.Entity.Course;
 import com.MOOC.OnlineLearningPlatfrom.Entity.Enrollment;
-import com.MOOC.OnlineLearningPlatfrom.Entity.Payment;
 import com.MOOC.OnlineLearningPlatfrom.Entity.Royalty;
 import com.MOOC.OnlineLearningPlatfrom.Entity.UserAccount;
 import com.MOOC.OnlineLearningPlatfrom.Repository.CourseRepository;
@@ -115,37 +114,25 @@ public class InternalController {
             return ResponseEntity.badRequest().body(Map.of("error", "Bad Request", "message", "Internal enrollment only supports paid courses"));
         }
 
-        UserAccount student = userAccountRepository.findById(userId).orElse(null);
+        // H-05 (M-07): the ledger row needs a real user (user_id NOT NULL); refuse before writing anything.
+        if (!userAccountRepository.existsById(userId)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Not Found", "message", "User not found"));
+        }
 
         // 1. Idempotency: check if paymentId already processed
         if (paymentRepository.findByGatewayPaymentId(paymentId).isPresent()) {
-            if (!enrollmentRepository.existsByUserIdAndCourse_Id(userId, courseId)) {
-                Enrollment newEnrollment = new Enrollment();
-                newEnrollment.setUserId(userId);
-                newEnrollment.setCourse(course);
-                newEnrollment.setRole("STUDENT");
-                enrollmentService.enrollUser(newEnrollment);
-            }
-            return ResponseEntity.ok(Map.of(
-                    "status", "ALREADY_PROCESSED",
-                    "message", "Payment already recorded and processed idempotently"
-            ));
+            return alreadyProcessed(userId, course);
         }
 
         // 2. Compute price strictly from server-side course price (ignore body amount)
         BigDecimal paidAmount = course.getPrice();
 
-        // 3. Record Payment transaction in database FIRST so that enrollment service recognizes successful payment
-        Payment payment = new Payment();
-        payment.setUser(student);
-        payment.setCourse(course);
-        payment.setAmount(paidAmount);
-        payment.setCurrency("INR");
-        payment.setStatus(Payment.Status.SUCCESS);
-        payment.setGatewayOrderId(orderId);
-        payment.setGatewayPaymentId(paymentId);
-        payment.setPaidAt(LocalDateTime.now());
-        paymentRepository.save(payment);
+        // 3. Record the payment FIRST so that the enrolment service recognises it. H-05 (M-07): one row
+        // per gateway payment id even when two deliveries pass the check above at the same moment; the
+        // later one inserts nothing (after the earlier one committed its enrolment and royalty).
+        if (paymentRepository.insertPaidOnce(userId, courseId, paidAmount, orderId, paymentId) == 0) {
+            return alreadyProcessed(userId, course);
+        }
 
         // 4. Enroll user if not already enrolled
         if (!enrollmentRepository.existsByUserIdAndCourse_Id(userId, courseId)) {
@@ -175,5 +162,20 @@ public class InternalController {
         }
 
         return ResponseEntity.ok(Map.of("message", "User enrolled and teacher royalties credited successfully"));
+    }
+
+    /** A replayed delivery: make sure the student is enrolled; never write a second ledger row or royalty. */
+    private ResponseEntity<?> alreadyProcessed(Long userId, Course course) {
+        if (!enrollmentRepository.existsByUserIdAndCourse_Id(userId, course.getId())) {
+            Enrollment newEnrollment = new Enrollment();
+            newEnrollment.setUserId(userId);
+            newEnrollment.setCourse(course);
+            newEnrollment.setRole("STUDENT");
+            enrollmentService.enrollUser(newEnrollment);
+        }
+        return ResponseEntity.ok(Map.of(
+                "status", "ALREADY_PROCESSED",
+                "message", "Payment already recorded and processed idempotently"
+        ));
     }
 }

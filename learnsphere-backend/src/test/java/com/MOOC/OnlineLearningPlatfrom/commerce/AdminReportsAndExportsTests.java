@@ -181,8 +181,8 @@ class AdminReportsAndExportsTests extends PostgresIntegrationTest {
         JsonNode before = summary();
         assertThat(before.get("monthlyRevenue")).hasSize(12);
 
-        pay(finisher, "500.00", Payment.Status.SUCCESS, LocalDateTime.now(), "w807a");
-        pay(stalled, "300.00", Payment.Status.SUCCESS, lastMonth.atDay(10).atTime(9, 0), "w807b");
+        pay(finisher, "500.00", Payment.Status.PAID, LocalDateTime.now(), "w807a");
+        pay(stalled, "300.00", Payment.Status.PAID, lastMonth.atDay(10).atTime(9, 0), "w807b");
         pay(newcomer, "999.00", Payment.Status.FAILED, LocalDateTime.now(), "w807c");
 
         JsonNode after = summary();
@@ -196,7 +196,7 @@ class AdminReportsAndExportsTests extends PostgresIntegrationTest {
 
     @Test
     void coursePerformanceUsesCanonicalCompletionAndTheLedger() throws Exception {
-        pay(finisher, "500.00", Payment.Status.SUCCESS, LocalDateTime.now(), "w807d");
+        pay(finisher, "500.00", Payment.Status.PAID, LocalDateTime.now(), "w807d");
         JsonNode summary = summary();
 
         JsonNode row = null;

@@ -155,7 +155,7 @@ public class LedgerReconciliationAndHistoryTests extends PostgresIntegrationTest
         p1.setUser(student);
         p1.setCourse(paidCourse);
         p1.setAmount(new BigDecimal("1200.00"));
-        p1.setStatus(Payment.Status.SUCCESS);
+        p1.setStatus(Payment.Status.PAID);
         p1.setGatewayOrderId("order_norm_paid");
         p1.setGatewayPaymentId("pay_norm_paid");
         p1.setPaidAt(LocalDateTime.now());
@@ -165,7 +165,7 @@ public class LedgerReconciliationAndHistoryTests extends PostgresIntegrationTest
         p2.setUser(student);
         p2.setCourse(paidCourse);
         p2.setAmount(new BigDecimal("1200.00"));
-        p2.setStatus(Payment.Status.PENDING);
+        p2.setStatus(Payment.Status.CREATED);
         p2.setGatewayOrderId("order_norm_created");
         paymentRepository.save(p2);
 

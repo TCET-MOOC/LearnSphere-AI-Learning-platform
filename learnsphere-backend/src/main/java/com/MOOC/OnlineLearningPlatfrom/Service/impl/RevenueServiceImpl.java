@@ -40,7 +40,7 @@ public class RevenueServiceImpl implements RevenueService {
         // Use a targeted query that fetches only SUCCESS payments with eagerly-loaded
         // course/teacher associations — avoids full table scan locks that conflict with
         // the separate payments-microservice database connection.
-        List<Payment> successfulPayments = paymentRepository.findByStatusWithRelations(Payment.Status.SUCCESS);
+        List<Payment> successfulPayments = paymentRepository.findByStatusWithRelations(Payment.Status.PAID);
 
         BigDecimal totalRevenue = successfulPayments.stream()
                 .map(Payment::getAmount)

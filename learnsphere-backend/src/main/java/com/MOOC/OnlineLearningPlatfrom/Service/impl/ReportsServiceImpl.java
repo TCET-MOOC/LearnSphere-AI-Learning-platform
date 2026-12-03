@@ -63,7 +63,7 @@ public class ReportsServiceImpl implements ReportsService {
 
         // Use a targeted SUM query instead of findAll() to avoid holding table-level locks
         // that conflict with the payments microservice database connection.
-        BigDecimal totalRevenue = paymentRepository.sumAmountByStatus(Payment.Status.SUCCESS);
+        BigDecimal totalRevenue = paymentRepository.sumAmountByStatus(Payment.Status.PAID);
         if (totalRevenue == null) totalRevenue = BigDecimal.ZERO;
 
         long totalCertificates = certificateRepository.count();

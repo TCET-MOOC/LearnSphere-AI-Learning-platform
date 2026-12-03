@@ -5,8 +5,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-12-03 (H-04) |
-| Current phase | **Hardening.** Phase 0 and Waves 1–8 are complete and tagged (`wave-0-done`…`wave-8-done`); the v1.0.0 release candidate is described in `Docs/release-notes.md`. H-01…H-04 done. |
+| Last updated | 2026-12-03 (H-05) |
+| Current phase | **Hardening.** Phase 0 and Waves 1–8 are complete and tagged (`wave-0-done`…`wave-8-done`); the v1.0.0 release candidate is described in `Docs/release-notes.md`. H-01…H-05 done. |
 | Next milestone | **Hardening** H-01…H-11 (release approval at the Hardening exit). |
 | Plan | [`Docs/PLAN.md`](Docs/PLAN.md) · **Backlog: [`Docs/plan/waves.md`](Docs/plan/waves.md)** · API: [`Docs/plan/api-catalogue.md`](Docs/plan/api-catalogue.md) · Data: [`Docs/plan/schema-usage.md`](Docs/plan/schema-usage.md) |
 | Audit | [`audit.md`](audit.md) (2026-10-24) — 5 P0 findings and the P1/P2 remediation overlay `AUD-01…AUD-16` |
@@ -232,7 +232,7 @@ Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-8--intelligen
 - [x] H-02 Security review/pen test (no critical/high open; fixes retested)
 - [x] H-03 Performance + bundle budgets (k6 incl. media/live descriptors, query budgets, Lighthouse CI; public pages prerendered)
 - [x] H-04 Accessibility AA audit (axe clean on every route 360/768/1280 × both themes; keyboard, focus-visible, page titles; screen-reader checklist on the accessibility tree — [`Docs/a11y-audit.md`](Docs/a11y-audit.md); live NVDA/VoiceOver listening carried to H-08)
-- [ ] H-05 Migration rehearsal + restore
+- [x] H-05 Migration rehearsal + restore (V31 = `M-07` ledger integrity; rehearsal V30→V31 at production-like volume and rollback by restore — [`Docs/runbooks/migration-rehearsal.md`](Docs/runbooks/migration-rehearsal.md))
 - [ ] H-06 Backup/restore + incident runbook
 - [ ] H-07 Docs truth pass
 - [ ] H-08 UAT + sign-off
@@ -309,8 +309,8 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 ## 3. Next up (in order)
 
-1. **H-05** Migration rehearsal + restore (ships `M-07`).
-2. **Hardening** H-06…H-11 in backlog order. H-08 UAT includes listening to the `Docs/a11y-audit.md` §4 flows with NVDA/VoiceOver.
+1. **H-06** Backup/restore + incident runbook (payment failure, DB loss, token compromise).
+2. **Hardening** H-07…H-11 in backlog order. H-08 UAT includes listening to the `Docs/a11y-audit.md` §4 flows with NVDA/VoiceOver.
 
 ### Open follow-ups (no story yet)
 
@@ -324,7 +324,7 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 | Suite | Result | Recorded |
 |---|---|---|
-| Backend `./mvnw -B test` | 686/686 | 2026-11-30 (H-03) |
+| Backend `./mvnw -B test` | 692/692 | 2026-12-03 (H-05) |
 | Payments `./mvnw -B test` | 40/40 | 2026-11-30 (H-02) |
 | Frontend `npm test` | 60 files / 361 tests | 2026-12-03 (H-04) |
 | Playwright chromium | 856/856 (axe on every route; screen-reader spec) | 2026-12-03 (H-04) |
@@ -416,7 +416,7 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 ## 6. Known issues / notes
 
-- **Payment ledger has no unique `gateway_payment_id` (found 2026-11-30, schema-usage reconciliation).** `M-07` (`PLAN.md` §8) planned UNIQUE `gateway_payment_id`, NOT NULL `user_id`/`course_id`/`amount`, CHECK `amount > 0` and status normalisation on `payments`; no migration applies it (`V1__baseline.sql:753`, status check still `PENDING/SUCCESS/FAILED`). "One ledger row per gateway payment id" is enforced only by `existsByGatewayPaymentId` check-then-insert (`PaymentRepository.java:29`), which two concurrent deliveries can race. Assigned to **H-05** by the user on 2026-11-30 (forward migration after a duplicate check; concurrency test first).
+- **Payment ledger integrity — resolved by H-05 (2026-12-03).** V31 ships `M-07`: UNIQUE `gateway_payment_id`, NOT NULL `user_id`/`course_id`/`amount`, `amount > 0`, status `CREATED/PAID/FAILED`, index `(status, paid_at)`; exact duplicates removed, unresolvable rows stop the migration with a report (`Docs/runbooks/migration-rehearsal.md` §3). Concurrent deliveries of one payment used to answer 409 to all but one caller (enrolment unique key); `/internal/enroll` now inserts with `ON CONFLICT DO NOTHING` and answers 200 `ALREADY_PROCESSED`.
 - **V21 dropped legacy discussion replies (found 2026-11-30).** `V21__discussion_thread_canonical_migration.sql` copied only top-level `discussion_posts` (`WHERE dp.parent_post_id IS NULL`) into `discussion_thread`, then dropped the table, so replies on any pre-W5-01 database were lost. Forward-only: nothing to undo; production starts empty. Recorded in `schema-usage.md` (M-10).
 - **Schema differs from the plan in places (found 2026-11-30; details in `Docs/plan/schema-usage.md` §2).** `questions.extra` is TEXT holding JSON, not JSONB (M-06); YouTube connections store a plain `access_token` and lack `scopes`/`revoked_at`, and publish jobs' `idempotency_key` is not unique (M-13); one required quiz per content is enforced only in code (M-14); `live_sessions.join_url` remains (M-15); `courses.department_id` is nullable (M-01); certificate reissue (`schema-usage` §4.4, `supersedes_id`) has no column and V12's unique `(user_id, course_id, type)` would block it; `course_content(module_id, position)` is indexed twice (V8, V14). For H-02/H-07/H-09.
 - **API-catalogue reconciliation items (2026-11-30) — closed by H-02.** (1) affiliation approve/reject now 409 unless `PENDING`; (2) college "delete" = archive (`REJECTED`) is intended (pinned by `rejectCollegeArchivesInsteadOfHardDelete`), no change; (3) archive and restore are audited; (4) repeat flags/reports are idempotent per reporter; (5) an empty conversation cannot be reported (400); (6) module/content endpoints still return entities — no field leaks (storage fields write-only, assignments benign; reorder no-leak test added); converting them to DTOs is a P3 refactor, not security.

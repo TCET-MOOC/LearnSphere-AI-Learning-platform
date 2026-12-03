@@ -88,12 +88,12 @@ public class RoyaltyServiceImpl implements RoyaltyService {
                 ? teacher.getRoyaltyBalance() : BigDecimal.ZERO;
 
         long externalEnrollments = courses.stream()
-                .mapToLong(c -> paymentRepository.countByCourse_IdAndStatus(c.getId(), Payment.Status.SUCCESS))
+                .mapToLong(c -> paymentRepository.countByCourse_IdAndStatus(c.getId(), Payment.Status.PAID))
                 .sum();
 
         List<RoyaltyBreakdownDto> byCourse = courses.stream().map(course -> {
             long enrolledCount = enrollmentRepository.countByCourse_Id(course.getId());
-            long externalPaidCount = paymentRepository.countByCourse_IdAndStatus(course.getId(), Payment.Status.SUCCESS);
+            long externalPaidCount = paymentRepository.countByCourse_IdAndStatus(course.getId(), Payment.Status.PAID);
             BigDecimal courseAmount = royaltyRepository.findByTeacher_UserIdAndCourse_Id(teacherId, course.getId())
                     .stream().map(Royalty::getAmount).filter(a -> a != null)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);

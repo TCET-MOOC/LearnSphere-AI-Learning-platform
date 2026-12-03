@@ -241,8 +241,8 @@ public class CommerceSecuritySuiteTests extends PostgresIntegrationTest {
     @Test
     @DisplayName("CSS-05: Status mapping — PENDING→CREATED, SUCCESS→PAID, FAILED→FAILED in /api/payments/history")
     void statusMapping_normalizedCorrectly() throws Exception {
-        savePayment(student, paidCourse, Payment.Status.PENDING, "order_pend", "pay_pend");
-        savePayment(student, paidCourse, Payment.Status.SUCCESS, "order_succ", "pay_succ");
+        savePayment(student, paidCourse, Payment.Status.CREATED, "order_pend", "pay_pend");
+        savePayment(student, paidCourse, Payment.Status.PAID, "order_succ", "pay_succ");
         savePayment(student, paidCourse, Payment.Status.FAILED,  "order_fail", "pay_fail");
 
         var userDetails = (org.springframework.security.core.userdetails.UserDetails)
@@ -280,7 +280,7 @@ public class CommerceSecuritySuiteTests extends PostgresIntegrationTest {
     @DisplayName("CSS-06: Failed payment attempt is preserved in history even after a subsequent success for the same course")
     void failedAttemptPreserved_afterLaterSuccess() throws Exception {
         savePayment(student, paidCourse, Payment.Status.FAILED,  "order_f_first", "pay_f_first");
-        savePayment(student, paidCourse, Payment.Status.SUCCESS, "order_s_after", "pay_s_after");
+        savePayment(student, paidCourse, Payment.Status.PAID, "order_s_after", "pay_s_after");
 
         var userDetails = (org.springframework.security.core.userdetails.UserDetails)
                 userDetailsService.loadUserByUsername(student.getEmail());
@@ -312,7 +312,7 @@ public class CommerceSecuritySuiteTests extends PostgresIntegrationTest {
     @Test
     @DisplayName("CSS-07: PAID payment in history has gatewayOrderId, gatewayPaymentId, paidAt, amount, currency, status=PAID")
     void receiptFields_allPresentForPaidPayment() throws Exception {
-        savePayment(student, paidCourse, Payment.Status.SUCCESS, "order_receipt_01", "pay_receipt_01");
+        savePayment(student, paidCourse, Payment.Status.PAID, "order_receipt_01", "pay_receipt_01");
 
         var userDetails = (org.springframework.security.core.userdetails.UserDetails)
                 userDetailsService.loadUserByUsername(student.getEmail());
@@ -344,7 +344,7 @@ public class CommerceSecuritySuiteTests extends PostgresIntegrationTest {
     @DisplayName("CSS-08: GET /api/payments/history is owner-scoped — another user sees only their own (empty) list, not victim's payments")
     void historyIdor_anotherUserSeesOnlyOwnPayments() throws Exception {
         // student has a payment
-        savePayment(student, paidCourse, Payment.Status.SUCCESS, "order_idor", "pay_idor");
+        savePayment(student, paidCourse, Payment.Status.PAID, "order_idor", "pay_idor");
 
         // anotherStudent has NO payments
         var otherDetails = (org.springframework.security.core.userdetails.UserDetails)
@@ -676,7 +676,7 @@ public class CommerceSecuritySuiteTests extends PostgresIntegrationTest {
         p.setStatus(status);
         p.setGatewayOrderId(orderId);
         p.setGatewayPaymentId(paymentId);
-        if (status == Payment.Status.SUCCESS) {
+        if (status == Payment.Status.PAID) {
             p.setPaidAt(LocalDateTime.now());
         }
         return paymentRepository.save(p);

@@ -109,7 +109,7 @@ public class RoyaltyPolicyTests extends PostgresIntegrationTest {
         payment.setUser(student);
         payment.setCourse(course);
         payment.setAmount(new BigDecimal("1000.00"));
-        payment.setStatus(Payment.Status.SUCCESS);
+        payment.setStatus(Payment.Status.PAID);
         payment.setPaidAt(LocalDateTime.now());
         payment.setGatewayOrderId("order_pol_1");
         payment.setGatewayPaymentId("pay_pol_1");

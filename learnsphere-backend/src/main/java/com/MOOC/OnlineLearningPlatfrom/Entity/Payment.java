@@ -8,9 +8,10 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Represents a (simulated) payment-gateway transaction for a paid course checkout.
- * No real gateway (Razorpay/Stripe) is configured for this project, so checkout/verify
- * simulate the order-creation + payment-confirmation lifecycle locally.
+ * One row of the single money ledger (CLAUDE.md "one model per domain"). Rows are written by
+ * `POST /internal/enroll` when the Razorpay microservice reports a captured payment.
+ * H-05 / M-07 (V31): one row per gateway payment id (UNIQUE), user/course/amount required,
+ * amount > 0, status CREATED/PAID/FAILED.
  */
 @Entity
 @Table(name = "payments")
@@ -34,7 +35,7 @@ public class Payment {
     private String currency = "INR";
 
     @Enumerated(EnumType.STRING)
-    private Status status = Status.PENDING;
+    private Status status = Status.CREATED;
 
     private String gatewayOrderId;
 
@@ -50,6 +51,10 @@ public class Payment {
     }
 
     public enum Status {
-        PENDING, SUCCESS, FAILED
+        /** Order created, not paid (the retired simulated checkout wrote these). */
+        CREATED,
+        /** Captured by the gateway; counts as revenue. */
+        PAID,
+        FAILED
     }
 }

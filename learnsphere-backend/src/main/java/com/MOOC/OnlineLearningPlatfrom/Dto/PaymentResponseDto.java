@@ -24,11 +24,8 @@ public class PaymentResponseDto {
         if (status == null) {
             return null;
         }
-        return switch (status) {
-            case SUCCESS -> "PAID";
-            case PENDING -> "CREATED";
-            case FAILED -> "FAILED";
-        };
+        // H-05 (M-07, V31): the ledger now stores the API vocabulary CREATED/PAID/FAILED itself.
+        return status.name();
     }
 
     public static PaymentResponseDto from(Payment payment) {

@@ -149,7 +149,7 @@ class AdminUserInspectTests extends PostgresIntegrationTest {
         payment.setUser(student);
         payment.setCourse(course);
         payment.setAmount(new BigDecimal("499.00"));
-        payment.setStatus(Payment.Status.SUCCESS);
+        payment.setStatus(Payment.Status.PAID);
         payment.setGatewayOrderId("order_w712");
         payment.setGatewayPaymentId("pay_w712");
         payment.setPaidAt(LocalDateTime.of(2025, 1, 2, 10, 0));
@@ -172,7 +172,7 @@ class AdminUserInspectTests extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.payments[0].gatewayPaymentId").value("pay_w712"))
                 .andExpect(jsonPath("$.payments[0].courseTitle").value(course.getTitle()))
                 .andExpect(jsonPath("$.payments[0].amount").value(499.00))
-                .andExpect(jsonPath("$.payments[0].status").value("SUCCESS"))
+                .andExpect(jsonPath("$.payments[0].status").value("PAID")) // H-05 (M-07): SUCCESS -> PAID
                 .andExpect(jsonPath("$.payments[0].user").doesNotExist())
                 .andExpect(jsonPath("$.audit[0].action").value("USER_STATUS_CHANGED"))
                 .andExpect(jsonPath("$.audit[0].actorId").value(userId(ADMIN)))
