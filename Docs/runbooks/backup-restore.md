@@ -60,7 +60,11 @@ docker compose -p ls-drill --env-file /tmp/drill.env down -v
 It refuses an env file whose `SPRING_PROFILES_ACTIVE` is `prod`. Results go to `DRILL_OUT`
 (`timings.txt`, per-table counts before/after, the dumps).
 
-**Last run (W8-09, 2026-11-30, demo seed, Spring Boot 3.5.16):** passed — `MOOC` 45 tables and
+**Last run (H-06, 2026-12-03, demo seed, schema V31):** passed — `MOOC` 45 tables and `learnsphere_payments`
+3 tables restored with identical counts; Flyway V31 / V1 matched; backup 0.8 s, restore 2.8 s,
+services healthy 42.9 s, total recovery 62.9 s.
+
+**Earlier run (W8-09, 2026-11-30, demo seed, Spring Boot 3.5.16):** passed — `MOOC` 45 tables and
 `learnsphere_payments` 3 tables restored with identical counts; Flyway V30 / V1 matched; backup
 0.9 s, restore 2.0 s, services healthy 32.5 s, total recovery 53.9 s; sign-in 200 afterwards. (The
 same drill on Spring Boot 3.3.5 earlier that day: 45.7 s total.) The demo

@@ -78,13 +78,13 @@ Companion to [`../PLAN.md`](../PLAN.md) §6.2 (API conventions), [`waves.md`](wa
 
 | Method | Path | Perm | Target | Notes |
 |---|---|---|---|---|
-| POST | `/api/auth/forgot-password` | public | Harden |  |
+| POST | `/api/auth/forgot-password` | public | Live (H-06) | Always 200 with the same generic message (no account enumeration); the reset token (1 h) is returned **only** when `app.auth.expose-reset-token=true` (demo/test profiles) — elsewhere it is issued out of band (`Docs/runbooks/token-compromise.md` §1b); `private, no-store` |
 | POST | `/api/auth/login` | public | Harden | 24 h token; no refresh |
 | POST | `/api/auth/logout` | public | Harden |  |
 | GET | `/api/auth/me` | auth | Harden | `private, no-store` (NFR-03) |
 | POST | `/api/auth/refresh` | public | Harden | reissues from access token; no rotation |
 | POST | `/api/auth/register` | public | Harden | accepts TEACHER/ADMIN + collegeId |
-| POST | `/api/auth/reset-password` | public | Harden |  |
+| POST | `/api/auth/reset-password` | public | Live (H-06) | Single-use token, 1 h; revokes every active refresh token of the account; `private, no-store` |
 | POST | `/api/auth/verify-college` | auth | Harden |  |
 | GET | `/api/colleges` | public | Harden | returns PENDING colleges too |
 | GET | `/api/departments` | public | Live | Public cache + `ETag`; invalidated on department write (W2-11; NFR-03) |

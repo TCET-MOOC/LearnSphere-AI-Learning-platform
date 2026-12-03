@@ -95,6 +95,12 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     @Override
     @Transactional
+    public int revokeAllForUser(Long userId) {
+        return userId == null ? 0 : refreshTokenRepository.revokeAllActiveForUser(userId);
+    }
+
+    @Override
+    @Transactional
     public void revokeToken(String rawToken) {
         if (rawToken == null || rawToken.isBlank()) {
             return;

@@ -43,6 +43,7 @@ public class UserAdminServiceImpl implements UserAdminService {
     private final AuditService auditService;
     private final PaymentRepository paymentRepository;
     private final AuditLogRepository auditLogRepository;
+    private final com.MOOC.OnlineLearningPlatfrom.Service.RefreshTokenService refreshTokenService;
 
     public UserAdminServiceImpl(UserAccountRepository userAccountRepository,
                                  UserRoleRepository userRoleRepository,
@@ -50,7 +51,8 @@ public class UserAdminServiceImpl implements UserAdminService {
                                  EnrollmentRepository enrollmentRepository,
                                  AuditService auditService,
                                  PaymentRepository paymentRepository,
-                                 AuditLogRepository auditLogRepository) {
+                                 AuditLogRepository auditLogRepository,
+                                 com.MOOC.OnlineLearningPlatfrom.Service.RefreshTokenService refreshTokenService) {
         this.userAccountRepository = userAccountRepository;
         this.userRoleRepository = userRoleRepository;
         this.courseRepository = courseRepository;
@@ -58,6 +60,7 @@ public class UserAdminServiceImpl implements UserAdminService {
         this.auditService = auditService;
         this.paymentRepository = paymentRepository;
         this.auditLogRepository = auditLogRepository;
+        this.refreshTokenService = refreshTokenService;
     }
 
     private Map<Long, List<String>> rolesByUserId() {
@@ -150,6 +153,10 @@ public class UserAdminServiceImpl implements UserAdminService {
         }
         user.setStatus(newStatus);
         userAccountRepository.save(user);
+        // H-06: blacklisting ends every session, so a later reactivation does not bring them back.
+        if (newStatus == UserAccount.Status.BLACKLISTED) {
+            refreshTokenService.revokeAllForUser(userId);
+        }
         if (oldStatus != newStatus) {
             auditService.record(
                     AuditService.USER_STATUS_CHANGED,

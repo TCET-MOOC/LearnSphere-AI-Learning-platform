@@ -5,8 +5,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-12-03 (H-05) |
-| Current phase | **Hardening.** Phase 0 and Waves 1–8 are complete and tagged (`wave-0-done`…`wave-8-done`); the v1.0.0 release candidate is described in `Docs/release-notes.md`. H-01…H-05 done. |
+| Last updated | 2026-12-03 (H-06) |
+| Current phase | **Hardening.** Phase 0 and Waves 1–8 are complete and tagged (`wave-0-done`…`wave-8-done`); the v1.0.0 release candidate is described in `Docs/release-notes.md`. H-01…H-06 done. |
 | Next milestone | **Hardening** H-01…H-11 (release approval at the Hardening exit). |
 | Plan | [`Docs/PLAN.md`](Docs/PLAN.md) · **Backlog: [`Docs/plan/waves.md`](Docs/plan/waves.md)** · API: [`Docs/plan/api-catalogue.md`](Docs/plan/api-catalogue.md) · Data: [`Docs/plan/schema-usage.md`](Docs/plan/schema-usage.md) |
 | Audit | [`audit.md`](audit.md) (2026-10-24) — 5 P0 findings and the P1/P2 remediation overlay `AUD-01…AUD-16` |
@@ -233,7 +233,7 @@ Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-8--intelligen
 - [x] H-03 Performance + bundle budgets (k6 incl. media/live descriptors, query budgets, Lighthouse CI; public pages prerendered)
 - [x] H-04 Accessibility AA audit (axe clean on every route 360/768/1280 × both themes; keyboard, focus-visible, page titles; screen-reader checklist on the accessibility tree — [`Docs/a11y-audit.md`](Docs/a11y-audit.md); live NVDA/VoiceOver listening carried to H-08)
 - [x] H-05 Migration rehearsal + restore (V31 = `M-07` ledger integrity; rehearsal V30→V31 at production-like volume and rollback by restore — [`Docs/runbooks/migration-rehearsal.md`](Docs/runbooks/migration-rehearsal.md))
-- [ ] H-06 Backup/restore + incident runbook
+- [x] H-06 Backup/restore + incident runbook (drill passed on V31; one-page [`Docs/runbooks/on-call.md`](Docs/runbooks/on-call.md); token-compromise runbook; sessions revoked on reset/blacklist; reset token no longer returned outside demo/test)
 - [ ] H-07 Docs truth pass
 - [ ] H-08 UAT + sign-off
 - [ ] H-09 Audit remediation verification (all `AUD-xx`)
@@ -309,11 +309,14 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 ## 3. Next up (in order)
 
-1. **H-06** Backup/restore + incident runbook (payment failure, DB loss, token compromise).
-2. **Hardening** H-07…H-11 in backlog order. H-08 UAT includes listening to the `Docs/a11y-audit.md` §4 flows with NVDA/VoiceOver.
+1. **H-07** Docs truth pass (README, RUNNING, Progress, AGENTS, screenshots).
+2. **Hardening** H-08…H-11 in backlog order. H-08 UAT includes listening to the `Docs/a11y-audit.md` §4 flows with NVDA/VoiceOver.
 
 ### Open follow-ups (no story yet)
 
+- **Password-reset e-mail delivery (from H-06):** outside demo/test the reset code is no longer returned to the browser; until SMTP delivery exists an administrator hands it over after an identity check (`Docs/runbooks/token-compromise.md` §1b), and Settings → Change password only says a code was issued. Needs an SMTP provider/sender domain (secret, no default) and a story with tests.
+- **QR codes from a third-party service (from H-06):** the certificate result page, certificate list and certificate modal load their QR image from `api.qrserver.com`, sending every verification URL to that host and breaking the image (and Playwright's network-idle wait) when it is slow. Generate the QR locally; e2e now stubs the host (`e2e/visual/api-stubs.ts`).
+- **Hash refresh tokens at rest (from H-06):** `refresh_tokens.token` holds the cookie value as issued, so a database or backup copy is a set of live sessions for up to 7 days (runbook §3 revokes them all). Store a SHA-256 of the token instead (forward migration: revoke all, then switch).
 - **Admin Reports screen (from W8-07):** show completion, at-risk, monthly revenue and the server CSV/PDF exports (UI work; baselines will change).
 - **Landing featured cards (from W8-14):** three hard-coded sample cards link to `/register`; making them real needs catalogue data on the landing page (redesign + baselines).
 - **Landing/public header duplication (from W8-14):** `PublicHeaderComponent` copies the landing header markup; dedupe later.
@@ -324,9 +327,9 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 | Suite | Result | Recorded |
 |---|---|---|
-| Backend `./mvnw -B test` | 692/692 | 2026-12-03 (H-05) |
+| Backend `./mvnw -B test` | 697/697 | 2026-12-03 (H-06) |
 | Payments `./mvnw -B test` | 40/40 | 2026-11-30 (H-02) |
-| Frontend `npm test` | 60 files / 361 tests | 2026-12-03 (H-04) |
+| Frontend `npm test` | 61 files / 363 tests | 2026-12-03 (H-06) |
 | Playwright chromium | 856/856 (axe on every route; screen-reader spec) | 2026-12-03 (H-04) |
 | Playwright visual | 337/337 | 2026-12-03 (H-04) |
 | `ng build` initial bundle | 825.69 kB (205 kB gzip) | 2026-12-03 (H-04) |
@@ -393,6 +396,7 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 | 2026-11-30 | OpenAPI: backend document generated in CI only (`openapi-document` artifact); no payments document | Added the published API reference (outside the backlog, requested by the user): backend operations grouped into 13 functional tags with summaries and security matching `SecurityConfig` (bearer default, 28 public, `X-Internal-Key` on `/internal/**`); springdoc in the payments service (off in `prod`, test-profile fakes excluded); snapshots + Redoc viewer in `Docs/api/`; CI uploads `openapi-document-payments`. Guards: `OpenApiDocumentQualityTests`, `PaymentsOpenApiDocumentTests` | The generated document listed every endpoint under Java class names with no summaries and showed public endpoints as needing a token; the payments service had no contract at all. |
 | 2026-12-03 | W7-08 axe exception: light `--text-muted` #94a3b8 excused only when the test requests the light theme | Excused when the page *renders* light (`<html data-theme>`); a page rendered dark still fails on every finding | Public routes always render light (W1-13), so the dark run of `/verify-certificate/:code` painted the approved light pixels and failed only on the recorded exception; the exception itself is unchanged |
 | 2026-12-03 | H-04 exit: "manual checklist signed" (screen-reader spot checks) | Checklist run on the accessibility tree that screen readers read and automated (`e2e/a11y/screen-reader.spec.ts`, 14 tests); H-04 closed on that evidence by the product owner; listening with NVDA/VoiceOver moved to H-08 UAT | No screen reader in the build environment; user instruction "complete 04" (2026-12-03). The automated checks found and fixed two real defects (keyboard-inoperable conversation lists, ungrouped quiz options) |
+| 2026-12-03 | Password reset (W1 auth): `/api/auth/forgot-password` returned the reset token to the caller in every profile ("a real deployment would drop this field") | Token returned only when `app.auth.expose-reset-token=true` (demo/test); elsewhere the response is a generic, truthful message and the code is handed over by an administrator after an identity check (runbook §1b) | Found in H-06: unauthenticated account takeover by e-mail address. User decision 2026-12-03 "demo/test only"; e-mail delivery is a follow-up |
 
 ---
 

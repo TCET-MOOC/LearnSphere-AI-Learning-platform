@@ -22,10 +22,13 @@ public class AuthController {
 
     private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
+    private final boolean exposeResetToken;
 
-    public AuthController(AuthService authService, RefreshTokenService refreshTokenService) {
+    public AuthController(AuthService authService, RefreshTokenService refreshTokenService,
+                          @org.springframework.beans.factory.annotation.Value("${app.auth.expose-reset-token:false}") boolean exposeResetToken) {
         this.authService = authService;
         this.refreshTokenService = refreshTokenService;
+        this.exposeResetToken = exposeResetToken;
     }
 
     @PostMapping("/register")
@@ -106,10 +109,11 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         String resetToken = authService.forgotPassword(request);
         Map<String, String> body = new java.util.HashMap<>();
-        body.put("message", "If an account exists for that email, a reset link has been sent.");
-        // No SMTP is configured in this project: the token is returned directly instead of emailed
-        // so the reset flow stays usable end-to-end. A real deployment would drop this field.
-        if (resetToken != null) {
+        // H-06: truthful — nothing is e-mailed yet (Docs/runbooks/token-compromise.md §1b).
+        body.put("message", "If an account exists for that email, a password reset code has been issued.");
+        // H-06: no e-mail delivery exists yet. Only demo/test return the token (so the flow stays
+        // usable there); anywhere else that would let anyone reset any account by e-mail address.
+        if (exposeResetToken && resetToken != null) {
             body.put("resetToken", resetToken);
         }
         return ResponseEntity.ok()

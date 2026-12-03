@@ -58,8 +58,8 @@ export class ForgotPasswordComponent {
         this.submitting = false;
         this.step = 'reset';
         if (res.resetToken) {
-          // Dev-mode convenience: no SMTP is configured, so the backend returns the
-          // reset token directly instead of emailing it. Pre-fill it for the user.
+          // Demo/test only (H-06): no e-mail delivery exists, so those profiles return the
+          // reset token and the screen pre-fills it. Production never returns it.
           this.resetForm.patchValue({ token: res.resetToken });
           this.infoMessage = FORGOT_PASSWORD_COPY.codePrefilled;
         } else {

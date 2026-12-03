@@ -12,6 +12,9 @@ public interface RefreshTokenService {
 
     void revokeToken(String rawToken);
 
+    /** H-06: ends every active session of one account (password reset, blacklist, compromise). */
+    int revokeAllForUser(Long userId);
+
     ResponseCookie buildRefreshCookie(String token, boolean secure);
 
     ResponseCookie buildCleanRefreshCookie(boolean secure);

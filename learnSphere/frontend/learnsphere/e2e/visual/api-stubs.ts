@@ -1140,6 +1140,15 @@ function resolveFixture(path: string): unknown {
 export async function installApiStubs(page: Page, role: keyof typeof VISUAL_USERS): Promise<Set<string>> {
   const misses = new Set<string>();
 
+  // H-06: certificate screens load their QR image from a third-party service (TRACKER follow-up).
+  // Tests must not depend on the internet: answer with a 1×1 PNG.
+  await page.route('https://api.qrserver.com/**', (route) =>
+    route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64'),
+    }),
+  );
+
   await page.route('**/api/**', async (route) => {
     const request = route.request();
     const method = request.method();

@@ -23,7 +23,8 @@ export const FORGOT_PASSWORD_COPY = {
   remembered: 'Remembered your password?',
   signIn: 'Sign in',
   codePrefilled: 'No email service is configured for this project, so your reset code has been filled in automatically below.',
-  codeGenerated: 'If an account exists for that email, a reset code has been generated. Enter it below.',
+  // H-06: outside demo the code is not returned and no e-mail is sent yet; the administrator issues it.
+  codeGenerated: 'If an account exists for that email, a reset code has been issued. Email delivery is not set up yet, so ask your LearnSphere administrator for the code and enter it here.',
   requestFailed: 'Could not process your request.',
   resetDone: 'Your password has been reset. Please sign in.',
   resetFailed: 'That reset code is invalid or has expired.',

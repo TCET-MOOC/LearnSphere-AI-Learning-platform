@@ -1,5 +1,7 @@
 # LearnSphere runbooks (W8-08)
 
+**On call? Start with [on-call.md](on-call.md)** — first steps for every incident on one page (H-06).
+
 Each alert in `ops/prometheus/alerts.yml` links to one of these pages.
 
 | Alert | Severity | Runbook |
@@ -17,6 +19,7 @@ Not alert-driven:
 |---|---|
 | Database lost or corrupted; restore drill (W8-09) | [backup-restore.md](backup-restore.md) |
 | Release with a schema migration; rehearsal and rollback (H-05) | [migration-rehearsal.md](migration-rehearsal.md) |
+| Stolen session, leaked secret or key, leaked database (H-06) | [token-compromise.md](token-compromise.md) |
 
 ## Shared facts
 

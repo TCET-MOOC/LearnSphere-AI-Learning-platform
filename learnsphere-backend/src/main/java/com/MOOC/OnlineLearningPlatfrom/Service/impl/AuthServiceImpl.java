@@ -204,6 +204,8 @@ public class AuthServiceImpl implements AuthService {
         UserAccount user = resetToken.getUser();
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userAccountRepository.save(user);
+        // H-06: a reset ends every existing session (a stolen refresh cookie must not outlive it).
+        refreshTokenService.revokeAllForUser(user.getUserId());
         resetToken.setUsed(true);
         passwordResetTokenRepository.save(resetToken);
     }
