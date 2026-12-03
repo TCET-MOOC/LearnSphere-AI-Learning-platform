@@ -1,5 +1,5 @@
 import { ApplicationConfig, importProvidersFrom, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter, withPreloading } from '@angular/router';
+import { provideRouter, TitleStrategy, withPreloading } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
@@ -10,6 +10,7 @@ import { errorInterceptor } from '@core/interceptors/error.interceptor';
 import { provideSessionRestore } from '@core/auth/session-restore';
 import { provideSessionKeeper } from '@core/auth/session-keeper';
 import { RolePreloadingStrategy } from '@core/auth/role-preloading.strategy';
+import { PageTitleStrategy } from '@core/a11y/page-title.strategy';
 
 import {
   LucideAngularModule,
@@ -32,6 +33,8 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     // W7-02: role areas are lazy; after sign-in only the user's own area is preloaded.
     provideRouter(routes, withPreloading(RolePreloadingStrategy)),
+    // H-04 (WCAG 2.4.2): each screen sets its own document title.
+    { provide: TitleStrategy, useClass: PageTitleStrategy },
     provideHttpClient(withInterceptors([tokenInterceptor, errorInterceptor])),
     provideSessionRestore(),
     provideSessionKeeper(),

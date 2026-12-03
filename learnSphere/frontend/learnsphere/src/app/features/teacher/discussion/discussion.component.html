@@ -56,7 +56,7 @@
               {{ (thread.posts?.length || 0) > 0 ? ((thread.posts?.length || 0) + ' replies') : 'No replies' }}
             </span>
           </div>
-          <h4 style="margin: 8px 0 4px 0; font-size: 15px; font-weight: 600; color: #1a1830;">{{ thread.title }}</h4>
+          <h4 style="margin: 8px 0 4px 0; font-size: 15px; font-weight: 600; color: var(--text-primary);">{{ thread.title }}</h4>
           <div class="post-text">{{ thread.content }}</div>
 
           <div class="teacher-reply" *ngFor="let post of (thread.posts || [])">

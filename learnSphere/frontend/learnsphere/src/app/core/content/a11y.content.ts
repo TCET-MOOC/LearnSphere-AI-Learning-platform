@@ -13,6 +13,11 @@ const COPY = {
   chatbotOpen: 'Ask AI assistant',
   chatbotClose: 'Close AI assistant',
   closeDialog: 'Close dialog',
+  // H-04: icon-only controls and scrollable message logs.
+  sendMessage: 'Send message',
+  messageThread: 'Messages in this conversation',
+  deleteQuiz: 'Delete quiz',
+  rateStars: (n: number) => `Rate ${n} out of 5`,
 } as const;
 
 export class A11yCopy {

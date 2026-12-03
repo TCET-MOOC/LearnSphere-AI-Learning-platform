@@ -67,7 +67,7 @@
         </div>
       </div>
 
-      <div class="chat-thread">
+      <div class="chat-thread" role="log" tabindex="0" [attr.aria-label]="a11y.messageThread">
         <div class="chat-msg"
              *ngFor="let msg of selectedConversation.messages"
              [class.chat-msg--admin]="msg.sender === 'admin'"

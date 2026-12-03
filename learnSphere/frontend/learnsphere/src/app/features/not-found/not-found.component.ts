@@ -23,11 +23,12 @@ import { AuthService } from '@core/auth/auth.service';
       justify-content: center;
       gap: 12px;
       font-family: 'Inter', sans-serif;
-      color: #1A1830;
+      color: var(--text-primary);
     }
-    h1 { font-size: 64px; margin: 0; color: #534AB7; }
-    p { color: #6B6880; margin: 0; }
-    a { color: #534AB7; font-weight: 600; text-decoration: none; margin-top: 8px; }
+    /* H-04: theme tokens; the fixed light colours were 2.9:1 and 3.7:1 on the dark background. */
+    h1 { font-size: 64px; margin: 0; color: var(--brand-text); }
+    p { color: var(--text-secondary); margin: 0; }
+    a { color: var(--brand-text); font-weight: 600; text-decoration: none; margin-top: 8px; }
   `]
 })
 export class NotFoundComponent {

@@ -1,4 +1,5 @@
 import { Component, OnInit, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { A11yCopy } from '@core/content/a11y.content';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
@@ -62,7 +63,7 @@ const QUESTION_TYPES = ['MCQ', 'SHORT_ANSWER', 'ESSAY'];
                   <lucide-icon name="plus" [size]="13"></lucide-icon>
                   <span>{{ ui.addQuestions }}</span>
                 </button>
-                <button class="btn btn--danger-outline btn--sm" (click)="deleteTest(t)">
+                <button class="btn btn--danger-outline btn--sm" [attr.aria-label]="a11y.deleteQuiz" (click)="deleteTest(t)">
                   <lucide-icon name="trash-2" [size]="13"></lucide-icon>
                 </button>
               </div>
@@ -505,6 +506,7 @@ const QUESTION_TYPES = ['MCQ', 'SHORT_ANSWER', 'ESSAY'];
   `]
 })
 export class QuizBuilderComponent implements OnInit, OnChanges {
+  protected readonly a11y = A11yCopy.text;
   /** Template copy (Wave 7 gate): `core/content/teacher-upload-quiz-builder.ui.ts`. */
   protected readonly ui = TEACHER_UPLOAD_QUIZ_BUILDER_UI;
   @Input() initialCourseId: number | null = null;

@@ -128,7 +128,7 @@
               (keyup.enter)="sendMessage()" 
               [placeholder]="activeTab === 'qa' ? 'Ask a question for the instructor...' : 'Send a message to classroom...'"
               [disabled]="chatMutedUntil !== null" />
-            <button class="send-btn" (click)="sendMessage()" [disabled]="!newMessage.trim() || chatMutedUntil !== null">
+            <button class="send-btn" type="button" [attr.aria-label]="a11y.sendMessage" (click)="sendMessage()" [disabled]="!newMessage.trim() || chatMutedUntil !== null">
               <lucide-icon name="send" [size]="16"></lucide-icon>
             </button>
           </div>

@@ -8,7 +8,12 @@
  *      exempt: backdrops/overlays (Escape closes the dialog via `appDialog`) and handlers that only
  *      call `$event.stopPropagation()`;
  *   2. an `<a>` with `(click)` but no `href`/`routerLink` (not focusable);
- *   3. an `<img>` without `alt` / `[alt]`.
+ *   3. an `<img>` without `alt` / `[alt]`;
+ *   4. (H-04, WCAG 4.1.3 Status Messages) a form-outcome banner (`error-banner`, `info-banner`,
+ *      `success-banner`, `error-alert`) that appears conditionally without `role="alert"`,
+ *      `role="status"` or `aria-live` — a screen reader would never hear that sign-in failed;
+ *   5. (H-04, WCAG 4.1.2 Name, Role, Value) a `<button>` with no text content (icon only) and no
+ *      `aria-label`/`aria-labelledby`/`title` — a screen reader announces just "button".
  *
  * Usage: node scripts/a11y-lint.mjs
  */
@@ -40,6 +45,18 @@ export function lintTemplate(template) {
   }
   for (const m of t.matchAll(/<img\b[^>]*>/gs)) {
     if (!/\salt=|\[alt\]|\[attr\.alt\]/.test(m[0])) problems.push(`${line(m.index)}: <img> without alt`);
+  }
+  for (const m of t.matchAll(/<\w+\b[^>]*\bclass="[^"]*\b(error-banner|info-banner|success-banner|error-alert)\b[^"]*"[^>]*>/gs)) {
+    const tag = m[0];
+    if (/\*ngIf=/.test(tag) && !/\srole="(alert|status)"|\saria-live=/.test(tag)) {
+      problems.push(`${line(m.index)}: conditional .${m[1]} is not announced (add role="alert" or role="status")`);
+    }
+  }
+  for (const m of t.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
+    const [, attrs, body] = m;
+    if (/\saria-label=|\[attr\.aria-label\]|\[aria-label\]|\saria-labelledby=|\stitle=|\[title\]|\[attr\.title\]/.test(attrs)) continue;
+    const text = body.replace(/<[^>]*>/g, '').trim();
+    if (!text) problems.push(`${line(m.index)}: icon-only <button> has no accessible name (add aria-label)`);
   }
   return problems;
 }

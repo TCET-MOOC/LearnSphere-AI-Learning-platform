@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
+import { A11yCopy } from '@core/content/a11y.content';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -44,6 +45,7 @@ interface Conversation {
   styleUrls: ['./messages.component.scss']
 })
 export class MessagesComponent implements OnInit, OnDestroy {
+  protected readonly a11y = A11yCopy.text;
   protected readonly copy = STUDENT_MESSAGES_COPY;
   searchText = '';
   activeFilter: 'all' | 'unread' | 'courses' = 'all';

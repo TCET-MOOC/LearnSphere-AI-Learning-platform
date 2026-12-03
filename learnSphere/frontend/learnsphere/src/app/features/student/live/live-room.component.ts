@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { A11yCopy } from '@core/content/a11y.content';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -37,6 +38,7 @@ interface ChatMessage {
   styleUrls: ['./live-room.component.scss']
 })
 export class StudentLiveRoomComponent implements OnInit, OnDestroy {
+  protected readonly a11y = A11yCopy.text;
   /** Template copy (Wave 7 gate): `core/content/student-live-live-room.ui.ts`. */
   protected readonly ui = STUDENT_LIVE_LIVE_ROOM_UI;
   sessionId!: number;

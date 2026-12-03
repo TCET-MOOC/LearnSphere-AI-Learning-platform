@@ -1,4 +1,5 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { A11yCopy } from '@core/content/a11y.content';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { StudentService } from '../../services/student.service';
@@ -27,6 +28,7 @@ declare var Razorpay: any;
   styleUrls: ['./course-detail.component.scss']
 })
 export class CourseDetailComponent implements OnInit {
+  protected readonly a11y = A11yCopy.text;
   courseId!: number;
   course: Course | null = null;
   lectures: Lecture[] = [];

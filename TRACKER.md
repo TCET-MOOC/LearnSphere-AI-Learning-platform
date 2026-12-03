@@ -5,8 +5,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-11-30 (H-03) |
-| Current phase | **Hardening.** Phase 0 and Waves 1–8 are complete and tagged (`wave-0-done`…`wave-8-done`); the v1.0.0 release candidate is described in `Docs/release-notes.md`. H-01…H-03 done. |
+| Last updated | 2026-12-03 (H-04) |
+| Current phase | **Hardening.** Phase 0 and Waves 1–8 are complete and tagged (`wave-0-done`…`wave-8-done`); the v1.0.0 release candidate is described in `Docs/release-notes.md`. H-01…H-03 done; H-04 automated audit done, manual screen-reader sign-off pending. |
 | Next milestone | **Hardening** H-01…H-11 (release approval at the Hardening exit). |
 | Plan | [`Docs/PLAN.md`](Docs/PLAN.md) · **Backlog: [`Docs/plan/waves.md`](Docs/plan/waves.md)** · API: [`Docs/plan/api-catalogue.md`](Docs/plan/api-catalogue.md) · Data: [`Docs/plan/schema-usage.md`](Docs/plan/schema-usage.md) |
 | Audit | [`audit.md`](audit.md) (2026-10-24) — 5 P0 findings and the P1/P2 remediation overlay `AUD-01…AUD-16` |
@@ -231,7 +231,7 @@ Evidence: [`Docs/tracker-history.md`](Docs/tracker-history.md#wave-8--intelligen
 - [x] H-01 Full regression + seed reset (clean clone green; demo seed now canonical and reproducible)
 - [x] H-02 Security review/pen test (no critical/high open; fixes retested)
 - [x] H-03 Performance + bundle budgets (k6 incl. media/live descriptors, query budgets, Lighthouse CI; public pages prerendered)
-- [ ] H-04 Accessibility AA audit
+- [~] H-04 Accessibility AA audit (axe clean on every route 360/768/1280 × both themes, keyboard + focus-visible + page titles; manual screen-reader checklist [`Docs/a11y-audit.md`](Docs/a11y-audit.md) §4–5 awaiting sign-off)
 - [ ] H-05 Migration rehearsal + restore
 - [ ] H-06 Backup/restore + incident runbook
 - [ ] H-07 Docs truth pass
@@ -309,8 +309,9 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 
 ## 3. Next up (in order)
 
-1. **H-04** Accessibility AA audit.
-2. **Hardening** H-05…H-11 in backlog order.
+1. **H-04 sign-off:** run the screen-reader checklist in [`Docs/a11y-audit.md`](Docs/a11y-audit.md) §4 (NVDA/VoiceOver on the demo stack) and sign §5; then tick H-04.
+2. **H-05** Migration rehearsal + restore (ships `M-07`).
+3. **Hardening** H-06…H-11 in backlog order.
 
 ### Open follow-ups (no story yet)
 
@@ -326,10 +327,10 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 |---|---|---|
 | Backend `./mvnw -B test` | 686/686 | 2026-11-30 (H-03) |
 | Payments `./mvnw -B test` | 40/40 | 2026-11-30 (H-02) |
-| Frontend `npm test` | 59 files / 355 tests | 2026-11-30 (H-03) |
-| Playwright chromium | 670/670 | 2026-11-30 (H-03, prerendered build) |
-| Playwright visual | 337/337 | 2026-11-30 (H-03, prerendered build) |
-| `ng build` initial bundle | 822.84 kB (204 kB gzip; +hydration) | 2026-11-30 (H-03) |
+| Frontend `npm test` | 60 files / 361 tests | 2026-12-03 (H-04) |
+| Playwright chromium | 842/842 (axe now on every route) | 2026-12-03 (H-04) |
+| Playwright visual | 337/337 | 2026-12-03 (H-04) |
+| `ng build` initial bundle | 825.69 kB (205 kB gzip) | 2026-12-03 (H-04) |
 
 ### Rules of order
 
@@ -391,6 +392,7 @@ The Phase 0 gate passed on 2026-10-26 (`wave-0-done`). `AUD-14` (P0) is closed b
 | 2026-11-30 | INP < 200 ms (NFR-02) gated by Lighthouse CI | Lighthouse asserts LCP < 2.5 s, CLS < 0.1, accessibility and best practices ≥ 0.95 (mobile and desktop); TBT (lab proxy for INP) only warns above 200 ms | INP needs real interactions (field data); a lab run cannot measure it. Mobile TBT under 4× CPU throttling is 310–660 ms (desktop 20–50 ms); recorded as the baseline for a later main-thread story. |
 | 2026-11-30 | W8-09 security scan with OWASP dependency-check (agreed with the user) | Java dependencies scanned with OSV-Scanner over CycloneDX SBOMs of the resolved trees; frontend with `npm audit` | OWASP dependency-check 12.1.0 could not finish without an NVD API key: the NVD API returned HTTP 524 at 94 % of the 433,914-record download (39 min), and that version also failed on over-long reference URLs. Re-run it in CI once an `NVD_API_KEY` secret exists (H-02). |
 | 2026-11-30 | OpenAPI: backend document generated in CI only (`openapi-document` artifact); no payments document | Added the published API reference (outside the backlog, requested by the user): backend operations grouped into 13 functional tags with summaries and security matching `SecurityConfig` (bearer default, 28 public, `X-Internal-Key` on `/internal/**`); springdoc in the payments service (off in `prod`, test-profile fakes excluded); snapshots + Redoc viewer in `Docs/api/`; CI uploads `openapi-document-payments`. Guards: `OpenApiDocumentQualityTests`, `PaymentsOpenApiDocumentTests` | The generated document listed every endpoint under Java class names with no summaries and showed public endpoints as needing a token; the payments service had no contract at all. |
+| 2026-12-03 | W7-08 axe exception: light `--text-muted` #94a3b8 excused only when the test requests the light theme | Excused when the page *renders* light (`<html data-theme>`); a page rendered dark still fails on every finding | Public routes always render light (W1-13), so the dark run of `/verify-certificate/:code` painted the approved light pixels and failed only on the recorded exception; the exception itself is unchanged |
 
 ---
 

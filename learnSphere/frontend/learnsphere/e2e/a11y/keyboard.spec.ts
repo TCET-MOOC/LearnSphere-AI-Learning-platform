@@ -88,3 +88,55 @@ test('modal: certificate preview takes focus, keeps it inside, and Escape hands 
   await expect(dialog).toHaveCount(0);
   expect(await page.evaluate(() => document.activeElement?.matches('button.btn-link'))).toBe(true);
 });
+
+// ---------------------------------------------------------------------------------------------
+// H-04: sign-in, area navigation and visible focus, keyboard only.
+// ---------------------------------------------------------------------------------------------
+
+test('sign-in: fill and submit the login form with the keyboard only', async ({ page }) => {
+  await openScreen(page, screen('SCR-02'), 'light');
+  await tabTo(page, '#email');
+  await page.keyboard.type('student@learnsphere.com');
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe('password');
+  await page.keyboard.type('Str0ng!Passw0rd');
+  // The submit button is `[disabled]` while the form is invalid and change detection is coalesced
+  // to the next frame; Enter must not race that frame (a person cannot press it within ~16 ms).
+  await expect(page.locator('button[type="submit"]')).toBeEnabled();
+  const login = page.waitForRequest((r) => r.url().endsWith('/api/auth/login') && r.method() === 'POST');
+  await page.keyboard.press('Enter');
+  expect((await login).postDataJSON()).toMatchObject({ email: 'student@learnsphere.com' });
+});
+
+test('navigation: a sidebar link opens its screen and the new page title names it', async ({ page }) => {
+  await openScreen(page, screen('SCR-10'), 'light');
+  await tabTo(page, 'a[href="/student/notes"]');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/student\/notes$/);
+  await expect(page).toHaveTitle('Notes — LearnSphere AI');
+});
+
+/**
+ * WCAG 2.4.7 Focus Visible: on each screen, every one of the first 40 Tab stops shows a focus
+ * indicator (an outline or the global focus-ring box-shadow from `styles.scss`).
+ */
+for (const id of ['SCR-01', 'SCR-02', 'SCR-03', 'SCR-10', 'SCR-12', 'SCR-13', 'SCR-17', 'SCR-30', 'SCR-32', 'SCR-50', 'SCR-51']) {
+  test(`focus visible: every Tab stop on ${id} ${screen(id).title} shows a focus indicator`, async ({ page }) => {
+    await openScreen(page, screen(id), 'light');
+    const hidden: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab');
+      const result = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el || el === document.body) return null;
+        const s = getComputedStyle(el);
+        const outline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
+        const ring = s.boxShadow !== 'none';
+        const name = `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''}`;
+        return { visible: outline || ring, name };
+      });
+      if (result && !result.visible) hidden.push(result.name);
+    }
+    expect([...new Set(hidden)]).toEqual([]);
+  });
+}

@@ -46,7 +46,7 @@
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          background: #ef4444;
+          background: #dc2626; // H-04: white label 4.8:1 (was #ef4444, 3.8:1)
           color: white;
           font-size: 0.75rem;
           font-weight: 700;
@@ -68,7 +68,7 @@
           padding: 3px 8px;
           border-radius: 6px;
           background: #334155;
-          color: #94a3b8;
+          color: #cbd5e1; // H-04: 7.2:1 on #334155 (was #94a3b8, 4.0:1)
         }
 
         .room-title {
@@ -113,7 +113,7 @@
         transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
 
         &:hover {
-          background: #ef4444;
+          background: #dc2626; // H-04: as the live badge
           color: white;
         }
       }
@@ -217,7 +217,7 @@
 
           .back-overview-btn {
             margin-top: 8px;
-            background: #6366f1;
+            background: #5850ec; // H-04: white label 5.6:1 (was #6366f1, 4.5:1), as dark --brand-primary (W7-08)
             color: white;
             border: none;
             padding: 10px 20px;
@@ -325,7 +325,7 @@
               .msg-time {
                 margin-left: auto;
                 font-size: 0.7rem;
-                color: #64748b;
+                color: #94a3b8; // H-04: 4.6:1 on the message row (was #64748b, 2.6:1)
               }
             }
 
@@ -383,7 +383,7 @@
               cursor: pointer;
 
               &:hover:not(:disabled) {
-                background: #6366f1;
+                background: #5850ec; // H-04: as above
               }
 
               &:disabled {

@@ -64,7 +64,7 @@
         </div>
       </div>
 
-      <div class="chat-thread">
+      <div class="chat-thread" role="log" tabindex="0" [attr.aria-label]="a11y.messageThread">
         <div class="chat-msg"
              *ngFor="let msg of selectedConversation.messages"
              [class.chat-msg--teacher]="msg.sender === 'teacher'"
@@ -82,7 +82,7 @@
                [(ngModel)]="newMessage"
                class="chat-input"
                (keydown.enter)="sendMessage()" />
-        <button class="send-btn" (click)="sendMessage()" [disabled]="!newMessage.trim()">
+        <button class="send-btn" type="button" [attr.aria-label]="a11y.sendMessage" (click)="sendMessage()" [disabled]="!newMessage.trim()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
         </button>
       </div>

@@ -353,7 +353,7 @@
       color: var(--palette-white);
       border-radius: var(--border-radius-lg) var(--border-radius-lg) var(--border-radius-sm) var(--border-radius-lg);
     }
-    .chat-time { color: color-mix(in srgb, var(--palette-white) 70%, transparent); }
+    .chat-time { color: color-mix(in srgb, var(--palette-white) 90%, transparent); } // H-04: AA on the brand bubble (70 % was 3.6:1 dark), as student messages
   }
 
   &--other {

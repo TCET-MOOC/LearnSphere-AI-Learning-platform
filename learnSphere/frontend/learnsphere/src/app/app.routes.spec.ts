@@ -158,3 +158,38 @@ describe('app routes (W7-02)', () => {
     expect(routesSource).not.toMatch(/^import [^;]*from '\.\/features\/(student|teacher|admin)\//m);
   });
 });
+
+/** Every screen route as `[url, title]`; redirects are skipped (they never render). */
+async function screenTitles(list: Routes, prefix = ''): Promise<[string, unknown][]> {
+  const rows: [string, unknown][] = [];
+  for (const route of list) {
+    const path = join(prefix, route.path);
+    if (route.redirectTo !== undefined) continue;
+    if (route.loadChildren || route.children) {
+      const children = route.children ?? ((await route.loadChildren!()) as unknown as Routes | { default: Routes });
+      rows.push(...(await screenTitles(Array.isArray(children) ? children : children.default, path)));
+      continue;
+    }
+    rows.push([path, route.title]);
+  }
+  return rows;
+}
+
+describe('page titles (H-04, WCAG 2.4.2 Page Titled)', () => {
+  it('gives every screen route a non-empty title', async () => {
+    const untitled = (await screenTitles(routes)).filter(([, t]) => typeof t !== 'string' || !t.trim()).map(([p]) => p || '/');
+    expect(untitled).toEqual([]);
+  });
+
+  it('gives different screens different titles (one verification screen has two URLs)', async () => {
+    const seen = new Map<string, string>();
+    const clashes: string[] = [];
+    for (const [path, title] of await screenTitles(routes)) {
+      const other = seen.get(title as string);
+      const sameScreen = other !== undefined && other.replace(/\/:code$/, '') === path.replace(/\/:code$/, '');
+      if (other !== undefined && !sameScreen) clashes.push(`${other || '/'} and ${path} share "${title}"`);
+      seen.set(title as string, path);
+    }
+    expect(clashes).toEqual([]);
+  });
+});

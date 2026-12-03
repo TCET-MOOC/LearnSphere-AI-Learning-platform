@@ -203,6 +203,8 @@
               type="button" 
               class="star-btn" 
               *ngFor="let star of [1,2,3,4,5]" 
+              [attr.aria-label]="a11y.rateStars(star)"
+              [attr.aria-pressed]="star === selectedRating"
               (click)="selectedRating = star">
               <lucide-icon name="star" [size]="24" [class.fill-star]="star <= selectedRating" class="star-icon"></lucide-icon>
             </button>

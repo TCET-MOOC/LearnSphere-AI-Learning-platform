@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AuthService } from '@core/auth/auth.service';
 import { NotificationService } from '@core/services/notification.service';
@@ -61,5 +62,31 @@ describe('LoginComponent return path (W7-04)', () => {
   it('shows no notice on a normal visit', () => {
     const fixture = setup({});
     expect((fixture.nativeElement as HTMLElement).querySelector('.session-notice')).toBeNull();
+  });
+});
+
+describe('LoginComponent failed sign-in (H-04, WCAG 4.1.3 Status Messages)', () => {
+  it('announces the failure to assistive technology, not only on screen', () => {
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+        {
+          provide: AuthService,
+          useValue: { login: () => throwError(() => new HttpErrorResponse({ status: 401, error: { detail: 'Invalid email or password' } })) },
+        },
+        { provide: NotificationService, useValue: { success: vi.fn(), info: vi.fn(), error: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.loginForm.setValue({ email: 'a@example.com', password: 'Str0ng!Passw0rd' });
+    fixture.componentInstance.onSubmit();
+    fixture.detectChanges();
+
+    const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    expect(alert?.textContent?.trim()).toBe(fixture.componentInstance.errorMessage);
+    expect(fixture.componentInstance.errorMessage).not.toBe('');
   });
 });
